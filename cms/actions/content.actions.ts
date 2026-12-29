@@ -109,7 +109,7 @@ function enLaAuditoria(key: string, idioma: string | undefined): string {
 const saveDraftInput = z.object({
   key: z.string().min(1).max(200),
   idioma: idiomaInput,
-  data: z.record(z.unknown()),
+  data: z.record(z.string(), z.unknown()),
   // El `version` que el panel tiene en la mano. Entero y no negativo: cualquier otra cosa es
   // un cliente roto, y aceptarla haría que el bloqueo optimista comparase contra basura.
   version: z.number().int().min(0),
@@ -151,7 +151,7 @@ export const saveDraft = defineAction({
     // Esquema **laxo**: un borrador a medias tiene que poder guardarse, que es la razón de
     // que exista (SPEC §5.1). La puerta estricta es `publish`.
     const parsed = buildObjectSchema(schema, 'draft').safeParse(saneado);
-    if (!parsed.success) return failFields(fieldsFromZod(parsed.error));
+    if (!parsed.success) return failFields(fieldsFromZod(parsed.error, saneado));
 
     // El bloqueo optimista, en la propia condición del UPDATE: comprobar la versión antes y
     // escribir después deja una ventana entre las dos operaciones por la que cabe otro
@@ -234,10 +234,11 @@ function sectionLabel(type: string, schema: ObjectSchema): string {
  */
 function publishFieldErrors(
   error: z.ZodError,
+  recibido: unknown,
   schema: ObjectSchema,
   seccion: string
 ): ActionFieldError[] {
-  return fieldsFromZod(error).map((field) => {
+  return fieldsFromZod(error, recibido).map((field) => {
     const definicion = schema.fields[field.path];
     const etiqueta = definicion?.label ?? field.path;
     return { path: field.path, message: `Falta ${etiqueta} en ${seccion}.` };
@@ -324,7 +325,7 @@ async function publishEntry(
       return {
         ok: false,
         code: 'VALIDATION_FAILED',
-        fields: publishFieldErrors(parsed.error, schema, sectionLabel(row.type, schema)),
+        fields: publishFieldErrors(parsed.error, row.draft, schema, sectionLabel(row.type, schema)),
       };
     }
 

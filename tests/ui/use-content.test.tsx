@@ -2,10 +2,10 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { StaticContentProvider } from '@/cms/preview/ContentContext';
 import { useCollection, useContent } from '@/cms/preview/useContent';
-import { About } from '@/components/site/About';
-import { Faqs } from '@/components/site/Faqs';
-import { Hero } from '@/components/site/Hero';
-import { Testimonials } from '@/components/site/Testimonials';
+import { About } from '@/tests/ejemplo/About';
+import { Faqs } from '@/tests/ejemplo/Faqs';
+import { Hero } from '@/tests/ejemplo/Hero';
+import { Testimonials } from '@/tests/ejemplo/Testimonials';
 
 /** T-G-1 a T-G-4: el contrato con los componentes de la landing (SPEC §6.3). */
 

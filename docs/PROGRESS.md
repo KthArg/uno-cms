@@ -2290,6 +2290,82 @@ issue [#10](https://github.com/KthArg/uno-cms/issues/10), ADR-1400 y la enmienda
 
 ---
 
+## Zod 4 y los avisos de dependencias (#353)
+
+Cinco dependencias con avisos altos o críticos bloqueaban el job `audit` en todos los PR. Cuatro se
+cierran con `overrides`; `zod` 3 no tenía parche y obligó a pasar a la 4 (ADR-1600).
+
+### Qué es frágil
+
+- **Los `overrides` de `zod`, `undici`, `vite`, `cross-spawn` y `parse5` no se quitan solos.** Están
+  en `PENDIENTES.md` con lo que hay que mirar para quitarlos.
+- **`@vercel/cli-config` pide `zod` 4.1.11 exacta** y recibe la 4.6.x. Es la misma mayor, pero esa
+  combinación no la prueba Vercel, y contra Vercel Blob de verdad solo lo ejercita `pnpm test:humo`.
+
+### Lo que enseñó esta pasada
+
+- **Los tests que había no habrían visto casi nada.** Los mensajes de error solo se comprobaban en
+  dos casos de integración. Escribir antes la tabla entera, contra la versión vieja, es lo que
+  convirtió «parece que funciona igual» en diecisiete casos en rojo con nombre.
+- **El compilador no lo cubría todo.** Señaló los códigos de error renombrados, pero no que `default`
+  había dejado de validar y de copiar. Eso solo salió por un test escrito después de leer cómo
+  cambiaba.
+
+---
+
+## La vista previa sigue lo que editas (spec 21)
+
+Issue #351, ADR-1500.
+
+### Qué funciona
+
+- Al abrir una sección, la vista previa va a ella, también en una web de fuera. En una lista, al
+  elemento que se edita, si la web marca los elementos.
+- Si sale en varios sitios de la página, un selector encima de la vista previa va de uno a otro.
+- Al escribir sin tenerla a la vista, vuelve. Desplazarse a mano sin escribir no se toca.
+- La vista previa cabe en su columna, sin cortarse por la derecha.
+
+### Lo verificado y lo que no
+
+- **Verificado:** los mismos casos contra las dos implementaciones, y veintitrés mutaciones, todas
+  muertas. La landing de este repositorio, en la suite e2e. Una web de fuera —el ejemplo de
+  `examples/web-remota` en otro origen, contra `next dev`—, con un recorrido y sus capturas.
+- **No verificado:** Firefox y Safari. Y ninguna web de cliente todavía: les llega al actualizar su
+  CMS.
+
+### Qué es frágil
+
+- El recorrido de la web de fuera **no quedó como suite**: la e2e corre sin `PREVIEW_ORIGINS`.
+- La lógica está escrita dos veces (ADR-1500). Lo que las mantiene iguales es un fichero de tests.
+
+### Lo que enseñó esta pasada
+
+- **Todo en verde y la vista previa muerta.** Con las tres suites pasando, el recorrido contra una
+  web de fuera falló: el iframe cargaba desde el HTML del servidor y decía `cms:ready` antes de que
+  el panel escuchara. Era un fallo anterior, intermitente y mudo, y dependía de que la web fuera
+  rápida (T-351-20).
+- **Los números estaban bien y la pantalla no.** El desplazamiento medido era correcto y las
+  capturas enseñaron que media vista previa quedaba fuera de la ventana (T-351-21).
+- **«Tests passed» no es verde.** Vitest contó 1253 aprobados con un error sin capturar al lado: el
+  cliente remoto reventaba con un índice que no era un número.
+
+---
+
+## Los tests no dependen de la web de cada copia (spec 23)
+
+Issue #356. Los tests de `unit`, `ui` e `integration` usan el modelo de `tests/ejemplo/`, y los e2e
+que dependen del de fábrica están en una lista que una copia puede dejar fuera de una vez.
+
+**Verificado:** se cambió `cms.config.ts` por otro sin ninguna clave del de ejemplo, se borró la
+landing de fábrica y pasaron las tres suites (1214 y 382) y el `typecheck`. Con `collections: {}` no
+compila, y eso ya pasaba antes (#359).
+
+**Lo que enseñó:** la guarda que impide meter iconos en la landing (T-215-4) tenía los nombres de los
+ficheros escritos y daba por bueno el que no existía. En una copia con otras secciones pasaba sin
+mirar ninguna. Ahora recorre los directorios.
+
+---
+
 ## Las copias se actualizan solas (spec 22)
 
 Issue #350, ADR-1700.
@@ -2316,4 +2392,4 @@ Issue #350, ADR-1700.
 - **Medir contra una copia local dio un dato falso.** Una de las copias parecía catorce cambios por
   detrás y era uno: el clon de partida llevaba meses sin traer nada.
 - **Que la mezcla sea limpia no quiere decir que pase la CI.** Un test nuevo daba por hecho el modelo
-  de ejemplo (#356). No se ve hasta que se prueba con una copia que tiene otro.
+  de ejemplo (#356, resuelto en la spec 23). No se vio hasta probar con una copia que tiene otro.

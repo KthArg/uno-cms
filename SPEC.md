@@ -84,7 +84,7 @@ La landing pública lee **solo** contenido `published` con `unstable_cache`/`fet
 | Lenguaje | TypeScript estricto (`strict: true`, `noUncheckedIndexedAccess`) | |
 | BD | Postgres (Neon) + Drizzle ORM + drizzle-kit | Migraciones commiteadas |
 | Auth | Auth.js v5 credentials + @node-rs/argon2 | |
-| Validación | Zod v3 (fuente única: generado desde `cms.config.ts`) | |
+| Validación | Zod v4 (fuente única: generado desde `cms.config.ts`) | |
 | Media | @vercel/blob | |
 | Rich text | Tiptap (editor) → JSON ProseMirror en BD → render con sanitización | `rehype-sanitize` sobre el HTML derivado |
 | UI admin | Tailwind CSS 4 + Radix primitives (sin lib pesada) | |
@@ -92,6 +92,9 @@ La landing pública lee **solo** contenido `published` con `unstable_cache`/`fet
 | Tests | Vitest (unit/integration) + Playwright (e2e) | |
 | CI | GitHub Actions | lint, typecheck, test, build |
 | Calidad | ESLint (config next + security), Prettier, Husky + lint-staged | |
+
+> **Enmienda — ADR-1600 (issue #353).** La fila de validación decía «Zod v3». Pasa a la 4 porque la
+> 3 tiene un aviso alto sin parche en su serie y §11 exige cero.
 
 ---
 
@@ -452,7 +455,7 @@ Todas las actions comparten un pipeline obligatorio, en este orden:
 2. `/preview/page.tsx` (server) valida el token; si es válido, carga **drafts** de todo el contenido y monta la landing envuelta en `<PreviewProvider initial={drafts}>`. Token inválido/expirado → 404 sin detalle.
 3. En cada cambio del formulario, `PreviewFrame` envía `{ type: 'cms:update', key, data, seq }` con `iframe.contentWindow.postMessage(msg, window.location.origin)` — **origin explícito, nunca `*`**, con throttle de 150 ms y descarte de mensajes fuera de orden (`seq`).
 4. El `PreviewProvider` escucha `message`, **verifica `event.origin === location.origin` y valida el payload con el schema laxo** antes de aplicar el override en estado React. Los componentes se re-renderizan al instante. Nada toca la red ni la BD.
-5. Mensajes inversos (`cms:ready`, `cms:section-visible`) permiten al panel saber que el iframe cargó y auto-scrollear a la sección editada (cada sección de la landing expone `data-cms-key`).
+5. Mensajes inversos (`cms:ready`, `cms:places`) permiten al panel saber que el iframe cargó y en qué sitios de la página sale lo que se edita (cada sección de la landing expone `data-cms-key`). La vista previa se desplaza a ese sitio y, si hay varios, el panel ofrece ir de uno a otro con `cms:go-to` (enmendado por ADR-1500).
 
 ### 6.2 Seguridad de la preview
 

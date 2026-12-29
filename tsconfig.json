@@ -32,5 +32,6 @@
     "next-env.d.ts",
     ".next-desarrollo/types/**/*.ts"
   ],
-  "exclude": ["node_modules"]
+  // Los tests del CMS se comprueban con tsconfig.pruebas.json, contra su propio modelo (spec 23).
+  "exclude": ["node_modules", "tests/ejemplo", "tests/unit", "tests/ui", "tests/integration"]
 }

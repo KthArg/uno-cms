@@ -1,0 +1,15 @@
+{
+  // Los tests del CMS, contra el modelo de `tests/ejemplo/` y no el de la web (spec 23). Va a juego
+  // con el alias de `vitest.config.ts`.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "node_modules/.cache/pruebas.tsbuildinfo",
+    "paths": {
+      "@/cms.config": ["./tests/ejemplo/cms.config.ts"],
+      "@/*": ["./*"]
+    }
+  },
+  "include": ["next-env.d.ts", "tests/**/*.ts", "tests/**/*.tsx"],
+  // Este carga la landing de verdad, que va con su propio modelo.
+  "exclude": ["node_modules", "tests/ui/la-raiz-con-la-web-fuera.test.tsx"]
+}

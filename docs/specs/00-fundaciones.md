@@ -71,7 +71,7 @@ usará durante todo el MVP. Cualquier salto de mayor requiere un ADR nuevo.
 | `react` / `react-dom`                  | `19.x`              | SPEC §2                                   |
 | `typescript`                           | `5.9.x`             | ADR-101                                   |
 | `tailwindcss` + `@tailwindcss/postcss` | `4.x`               | SPEC §2 ("Tailwind CSS 4")                |
-| `zod`                                  | `3.25.x`            | SPEC §2 ("Zod v3")                        |
+| `zod`                                  | `4.6.x`             | SPEC §2 ("Zod v4"), ADR-1600              |
 | `drizzle-orm` / `drizzle-kit`          | `0.45.x` / `0.31.x` | SPEC §2 — se instalan en M1               |
 | `next-auth`                            | `5.0.0-beta.x`      | SPEC §2 ("Auth.js v5") — se instala en M2 |
 | `@node-rs/argon2`                      | `2.x`               | SPEC ADR-004 — M2                         |

@@ -27,6 +27,9 @@ export default defineConfig({
   resolve: {
     // Mismo alias que tsconfig.json, para que los tests importen igual que el código.
     alias: {
+      // Los tests prueban el CMS con su propio modelo, no con el de la web de cada copia (spec 23).
+      // Va antes que `@`: gana el primero que coincide.
+      '@/cms.config': fileURLToPath(new URL('./tests/ejemplo/cms.config.ts', import.meta.url)),
       '@': repoRoot,
       // Ver tests/support/server-only-stub.ts. En resumen: `server-only` lanza al
       // importarse fuera de la condición `react-server`, así que sin esto no se puede
@@ -83,7 +86,7 @@ export default defineConfig({
           typecheck: {
             enabled: true,
             include: ['tests/unit/**/*.test-d.ts'],
-            tsconfig: './tsconfig.json',
+            tsconfig: './tsconfig.pruebas.json',
           },
         },
       },

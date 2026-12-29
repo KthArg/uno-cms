@@ -7,11 +7,10 @@ import { CARGA_DE_MODULO_MS } from '../support/timeouts';
  * test de M1 que importe `@/cms/core/config` fallaría por configuración, no por código.
  */
 describe('harness unitario', () => {
-  // Carga la página de la landing con todo lo que importa; lo que se comprueba es que el
-  // alias resuelve, no lo rápido que resuelve (#140).
+  // Lo que se comprueba es que el alias resuelve, no lo rápido que resuelve (#140).
   it('resuelve el alias @/ igual que tsconfig.json', { timeout: CARGA_DE_MODULO_MS }, async () => {
-    const mod = await import('@/app/(site)/page');
-    expect(typeof mod.default).toBe('function');
+    const mod = await import('@/tests/ejemplo/Hero');
+    expect(typeof mod.Hero).toBe('function');
   });
 
   it('corre sin DATABASE_URL', () => {

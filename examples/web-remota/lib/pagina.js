@@ -123,6 +123,7 @@ export function paginaHtml(contenido, cmsUrl) {
   header p { margin: 0 0 1.5rem; opacity: .85; font-size: 1.15rem; max-width: 50ch; }
   a.cta { display: inline-block; background: #38bdf8; color: #0f172a; padding: .7rem 1.4rem;
           border-radius: .4rem; font-weight: 600; text-decoration: none; }
+  footer { padding: 3rem 1.5rem; }
   section { padding: 3rem 1.5rem; border-bottom: 1px solid #94a3b833; }
   section h2 { margin-top: 0; }
   .tarjeta { border: 1px solid #94a3b855; border-radius: .5rem; padding: 1rem;
@@ -169,8 +170,12 @@ export function paginaHtml(contenido, cmsUrl) {
       // \`data-cms-key\` en cada sección: es lo que el CMS busca para desplazarse a la que se
       // está editando (SPEC §6.1 paso 5). Sin él la vista previa funciona igual, pero quien
       // edita tiene que buscar a mano lo que acaba de escribir.
+      //
+      // \`data-cms-item\` hace lo mismo con cada elemento de una lista. Y el pie repite el botón
+      // de la portada, así que lleva también su clave: el panel ofrece ir a los dos sitios, y
+      // \`data-cms-name\` es lo que se lee en ese selector.
       raiz.innerHTML = [
-        '<header data-cms-key="hero">',
+        '<header data-cms-key="hero" data-cms-name="Portada">',
         '<h1>' + escapar(hero.title) + '</h1>',
         '<p>' + escapar(hero.subtitle) + '</p>',
         hero.ctaLabel
@@ -193,8 +198,8 @@ export function paginaHtml(contenido, cmsUrl) {
           ? '<p>Todavía no hay.</p>'
           : testimonios
               .map(
-                (t) =>
-                  '<div class="tarjeta"><strong>' + escapar(t.author) + '</strong><p>' +
+                (t, i) =>
+                  '<div class="tarjeta" data-cms-item="' + i + '"><strong>' + escapar(t.author) + '</strong><p>' +
                   escapar(t.quote) + '</p></div>'
               )
               .join(''),
@@ -205,12 +210,18 @@ export function paginaHtml(contenido, cmsUrl) {
           ? '<p>Todavía no hay.</p>'
           : faqs
               .map(
-                (f) =>
-                  '<div class="tarjeta"><strong>' + escapar(f.question) + '</strong><p>' +
+                (f, i) =>
+                  '<div class="tarjeta" data-cms-item="' + i + '"><strong>' + escapar(f.question) + '</strong><p>' +
                   escapar(texto(f.answer)) + '</p></div>'
               )
               .join(''),
         '</section>',
+
+        hero.ctaLabel
+          ? '<footer data-cms-key="hero" data-cms-name="Pie de página">' +
+            '<a class="cta" href="' + escapar(hero.ctaHref ?? '#') + '">' +
+            escapar(hero.ctaLabel) + '</a></footer>'
+          : '',
       ].join('');
     }
 

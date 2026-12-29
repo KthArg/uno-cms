@@ -142,7 +142,7 @@ if (new URLSearchParams(location.search).has('unocms_preview')) {
 Tres cosas que fija este contrato:
 
 1. **Los visitantes de la web en producción no descargan nada nuestro.** El `import()` solo ocurre con el parámetro puesto, que solo pone el panel.
-2. **No re-renderizamos la web de nadie.** El cliente entrega el contenido y avisa cuando cambia; qué hacer con él lo decide esa web. Cualquier otra cosa sería adivinar su arquitectura.
+2. **No re-renderizamos la web de nadie.** El cliente entrega el contenido y avisa cuando cambia; qué hacer con él lo decide esa web. Cualquier otra cosa sería adivinar su arquitectura. _(La spec 21 añade una excepción: el cliente sí mueve el desplazamiento, para enseñar lo que se edita.)_
 3. **Es JavaScript a secas.** Se ofrece además un hook para React, pero el contrato base no supone framework.
 
 **Lo que hace falta del lado de la web destino, y conviene saberlo antes de integrar**: si tiene su propia CSP —y debería—, su `script-src` tiene que permitir el origen del CMS, y su `connect-src` también, porque el cliente pide los borradores por `fetch`. No podemos comprobarlo desde aquí ni arreglarlo por ellos; lo que sí podemos es que salga en la documentación en vez de en su consola.
