@@ -117,8 +117,8 @@ Del panel al iframe:
 - El receptor **descarta los mensajes cuyo `seq` sea menor o igual al último aplicado**. Sin
   esto, dos mensajes que se cruzan dejan la vista previa enseñando lo que se escribió antes.
 
-Del iframe al panel: `cms:ready` (el iframe ya monta) y `cms:section-visible` (para desplazarse
-a la sección que se está editando).
+Del iframe al panel: `cms:ready` (el iframe ya monta) y `cms:places` (en qué sitios de la página
+sale lo que se está editando; sustituye a `cms:section-visible`, spec 21 y ADR-1500).
 
 **Las dos comprobaciones del receptor, y por qué son dos:**
 

@@ -503,7 +503,7 @@ export function EntryEditor({
 
       <div
         ref={reparto}
-        className="grid gap-8 lg:grid-cols-[var(--ancho-formulario)_auto_1fr] lg:gap-0"
+        className="grid gap-8 lg:grid-cols-[var(--ancho-formulario)_auto_minmax(0,1fr)] lg:gap-0"
         style={{ '--ancho-formulario': `${String(anchoPintado)}px` } as React.CSSProperties}
       >
         {/* `onBlur` en el contenedor y no en cada campo: el evento burbujea, y ponerlo en los

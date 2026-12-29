@@ -1,7 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { THROTTLE_MS, type MensajeDeCambio, type MensajeDeToken } from '@/cms/preview/protocolo';
+import {
+  esMensajeDeLugares,
+  MAXIMO_DE_LUGARES,
+  THROTTLE_MS,
+  type MensajeDeCambio,
+  type MensajeDeIrA,
+  type MensajeDeToken,
+} from '@/cms/preview/protocolo';
 import { estadoDelTokenRemoto } from '@/cms/preview/renovacion';
 
 /**
@@ -165,6 +172,24 @@ const TAMANOS: readonly { readonly valor: TamanoDePantalla; readonly nombre: str
   { valor: 'movil', nombre: 'Móvil' },
 ];
 
+/**
+ * Los nombres que se leen en el selector.
+ *
+ * Los escribe la web de destino, así que puede que no haya ninguno o que se repitan: dos botones
+ * iguales no dicen a dónde lleva cada uno.
+ */
+export function nombresDeLugares(nombres: readonly string[]): string[] {
+  const vistos = new Map<string, number>();
+
+  return nombres.slice(0, MAXIMO_DE_LUGARES).map((nombre, indice) => {
+    const base = nombre.trim().slice(0, 40) || `Parte ${String(indice + 1)}`;
+    const veces = (vistos.get(base) ?? 0) + 1;
+    vistos.set(base, veces);
+
+    return veces === 1 ? base : `${base} (${String(veces)})`;
+  });
+}
+
 export function PreviewFrame({
   src,
   entryKey,
@@ -175,7 +200,20 @@ export function PreviewFrame({
 }: PreviewFrameProps) {
   const iframe = useRef<HTMLIFrameElement | null>(null);
   const [listo, setListo] = useState(false);
+  /**
+   * Si ya estamos escuchando. Hasta entonces el iframe no carga nada (T-351-20).
+   *
+   * El iframe viaja en el HTML del servidor, así que con su `src` puesto la web empezaba a cargar
+   * antes que nuestro JavaScript. Una web rápida decía `cms:ready` sin nadie al otro lado, y como
+   * solo lo dice una vez, la vista previa se quedaba quieta para siempre sin dar ningún error.
+   */
+  const [escuchando, setEscuchando] = useState(false);
   const [tokenCaido, setTokenCaido] = useState(false);
+  /** En qué sitios de la página sale lo que se edita. `null` mientras el iframe no lo haya dicho. */
+  const [lugares, setLugares] = useState<{
+    readonly nombres: readonly string[];
+    readonly actual: number;
+  } | null>(null);
   /**
    * El tamaño que se está mirando.
    *
@@ -239,16 +277,33 @@ export function PreviewFrame({
     function alRecibir(evento: MessageEvent): void {
       if (evento.origin !== (origenDestino ?? window.location.origin)) return;
       if (typeof evento.data !== 'object' || evento.data === null) return;
+
+      if (esMensajeDeLugares(evento.data)) {
+        setLugares({ nombres: evento.data.nombres, actual: evento.data.actual });
+        return;
+      }
+
       if ((evento.data as { type?: unknown }).type !== 'cms:ready') return;
 
       setListo(true);
+      // Es otra carga de la página: los lugares que dijo la anterior ya no valen.
+      setLugares(null);
     }
 
     window.addEventListener('message', alRecibir);
+    setEscuchando(true);
     return () => {
       window.removeEventListener('message', alRecibir);
     };
   }, [origenDestino]);
+
+  const irA = useCallback(
+    (indice: number) => {
+      const mensaje: MensajeDeIrA = { type: 'cms:go-to', indice };
+      iframe.current?.contentWindow?.postMessage(mensaje, origenDestino ?? window.location.origin);
+    },
+    [origenDestino]
+  );
 
   useEffect(() => {
     // Todavía no hay nadie escuchando: no se manda nada y no hace falta guardar el valor.
@@ -405,6 +460,9 @@ export function PreviewFrame({
     };
   }, []);
 
+  const nombres = lugares === null ? null : nombresDeLugares(lugares.nombres);
+  const hayFilaDeLugares = nombres !== null && nombres.length !== 1;
+
   /**
    * Y cuánto queda de ventana por debajo del recuadro.
    *
@@ -413,8 +471,10 @@ export function PreviewFrame({
    * dónde empieza y cuánto queda de ventana hasta abajo.
    *
    * Con `resize` de la ventana y no `ResizeObserver`: lo que cambia aquí es el alto de la
-   * ventana, y el sitio que ocupa lo de arriba solo cambia al recargar la pantalla.
+   * ventana. Y se vuelve a medir cuando aparece o se va la fila de los lugares, que empuja el
+   * recuadro hacia abajo.
    */
+
   useEffect(() => {
     function medir(): void {
       const nodo = hueco.current;
@@ -435,7 +495,7 @@ export function PreviewFrame({
     return () => {
       window.removeEventListener('resize', medir);
     };
-  }, []);
+  }, [hayFilaDeLugares]);
 
   const pantalla = PANTALLAS[tamano];
   const escala = escalaDeVistaPrevia(
@@ -480,6 +540,42 @@ export function PreviewFrame({
           ))}
         </div>
       </div>
+      {nombres !== null && nombres.length > 1 ? (
+        <div
+          role="group"
+          aria-label="Dónde sale en tu página"
+          className="flex flex-wrap items-center gap-1 border-b border-linea bg-papel px-3 py-2"
+        >
+          <span className="mr-1 text-xs text-tinta-suave">
+            Sale en {nombres.length} sitios de tu página:
+          </span>
+          {nombres.map((nombre, indice) => (
+            <button
+              key={nombre}
+              type="button"
+              aria-pressed={lugares?.actual === indice}
+              onClick={() => {
+                irA(indice);
+              }}
+              className={
+                lugares?.actual === indice
+                  ? 'rounded-md bg-accion px-2.5 py-1 text-xs font-medium text-sobre-accion'
+                  : 'rounded-md px-2.5 py-1 text-xs font-medium text-tinta-suave pulsable hover:bg-superficie-suave'
+              }
+            >
+              {nombre}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {nombres?.length === 0 ? (
+        // Le pasa al SEO, que no se ve en ninguna parte, y a una web que no ha marcado esta
+        // sección. Desde aquí no se distinguen, así que se dice lo único que se sabe.
+        <p className="border-b border-linea bg-papel px-3 py-2 text-xs text-tinta-suave">
+          No hay ningún sitio de la página marcado para esto, así que la vista previa no puede
+          llevarte a él.
+        </p>
+      ) : null}
       {tokenCaido ? (
         // Se dice **y se ofrece salir de ahí**. Un aviso que solo informa deja a quien lo lee
         // sin saber qué hacer, y lo que hay que hacer es volver a cargar: el permiso lo emite
@@ -537,7 +633,7 @@ export function PreviewFrame({
         >
           <iframe
             ref={iframe}
-            src={src}
+            src={escuchando ? src : undefined}
             title="Vista previa de tu web"
             className="border-0 bg-superficie"
             style={{
