@@ -171,6 +171,7 @@ Tres cosas que no son opcionales:
 
 - **`data-cms-key`** con la clave de la sección. Es lo que permite a la vista previa
   desplazarse a lo que se está editando; sin él, una landing larga se abre siempre por arriba.
+  Si algo sale en varios sitios, ponlo en todos: ver «Que la vista previa vaya a lo que se edita».
 - **`'use client'`** si consumes el contexto. No es porque el componente pida datos —no pide
   ninguno— sino porque lee de React. El contenido ya viaja dentro del árbol que manda el
   servidor.
@@ -258,6 +259,34 @@ Panel con autoguardado, publicación con bloqueo optimista, historial con "volve
 anterior", biblioteca de imágenes, gestión de personas con invitaciones, ajustes del sitio y la
 vista previa en vivo.
 
+### Que la vista previa vaya a lo que se edita
+
+Vale igual para una landing de este repositorio y para una web de fuera (spec 21). Son atributos en
+tu HTML, y solo el primero es necesario:
+
+```html
+<header data-cms-key="hero" data-cms-name="Portada">…</header>
+
+<section data-cms-key="faqs">
+  <div data-cms-item="0">…</div>
+  <div data-cms-item="1">…</div>
+</section>
+
+<footer data-cms-key="contacto hero" data-cms-name="Pie de página">…</footer>
+```
+
+- **`data-cms-key`**: la clave que sale ahí. Se puede repetir en varios sitios, y un sitio puede
+  llevar varias claves separadas por espacios. Con dos sitios o más, el panel enseña un selector
+  para ir de uno a otro.
+- **`data-cms-name`**: cómo se llama ese sitio en el selector. Sin él se usa el `aria-label` o el
+  primer encabezado, y si no hay, «Parte 1», «Parte 2».
+- **`data-cms-item`**: en una lista, la posición del elemento **en la lista que te entregó el
+  CMS**, empezando por cero. Si la pintas filtrada o en otro orden, pon la posición original. Sin
+  él, la vista previa va al principio de la sección.
+
+Si tienes una cabecera fija que tapa el principio de una sección, ponle `scroll-margin-top` a la
+sección. Y un elemento con `display: contents` no cuenta como sitio, porque no ocupa ninguno.
+
 ## Alimentar una web que vive fuera de este repositorio
 
 Esto es ADR-701 y su spec es [`docs/specs/08-vista-previa-remota.md`](specs/08-vista-previa-remota.md).
@@ -332,7 +361,8 @@ Lo que fija este contrato:
 1. **Quien visite tu web en producción no descarga nada nuestro.** El `import()` solo ocurre con
    el parámetro puesto, y ese parámetro solo lo pone el panel.
 2. **No repintamos tu web.** Te entregamos el contenido y te avisamos cuando cambia; qué hacer
-   con eso lo decides tú. Cualquier otra cosa sería adivinar tu arquitectura.
+   con eso lo decides tú. Cualquier otra cosa sería adivinar tu arquitectura. Lo único que movemos
+   es el desplazamiento, para enseñar lo que se edita.
 3. **Es JavaScript a secas.** No hay que instalar nada ni usar ningún framework.
 
 `conectar` devuelve una función para desconectar, por si desmontas la vista.
@@ -544,6 +574,8 @@ solo que lo publicado es lo servido. El caché que sí tiene tu web lo refresca 
   viejo como si estuviera al día.
 - Si navegas **dentro** del iframe a otra página de tu web, el parámetro `unocms_preview` no
   viaja solo: esa página ya no será una vista previa. Propágalo tú si lo necesitas.
+- **Solo se ve la página de `PREVIEW_URL`.** Algo que sale únicamente en otra —el texto de una
+  entrada de blog en `/blog/…`— no se puede enseñar, y el panel dice que no hay sitio marcado.
 - **El caso «CMS desplegado, web en local» está verificado** (#255): empotrar
   `http://localhost` desde una página `https` **no produce aviso de contenido mixto**, porque el
   bucle local no cuenta como tal. Se midió con un proxy `https` y un certificado propio, y con un
