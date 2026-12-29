@@ -1848,3 +1848,15 @@ Los sitios se descubren **en la página**, no se declaran en `cms.config.ts`: un
 - En repositorios privados gasta minutos de Actions: uno al día, y dos CI enteras por cada actualización que entra.
 
 **Qué lo revertiría.** Publicar `cms/` como paquete (SPEC §10.8): entonces actualizar sería subir una versión, y sobraría toda la mezcla.
+
+## ADR-1800 — La fuente del panel va en el repositorio, no se descarga al construir (resuelve #354)
+
+**Contexto.** `next/font/google` pide la fuente a Google en cada construcción. Una respuesta rara tumbó un job de CI y un despliegue de Vercel. En una copia que se actualiza sola, ese despliegue no lo reintenta nadie.
+
+**Decisión.** `next/font/local` con los dos woff2 que servía Google, versionados en `app/fuentes/` junto a su licencia (OFL 1.1). Son 68 KB en total. La familia, los pesos, los dos juegos de caracteres y la CSP no cambian. `tests/unit/la-fuente-va-en-el-repositorio.test.ts` impide volver atrás.
+
+La alternativa era reintentar el build cuando fallara. Se descarta: habría que hacerlo en CI y en el Vercel de cada copia, y deja la dependencia donde estaba.
+
+**A cambio de qué.** Las mejoras de la fuente ya no llegan solas: hay que cambiar los ficheros a mano, y `app/fuentes/README.md` dice cómo. Y los `unicode-range`, que antes traía la hoja de Google, ahora están escritos en `app/fuente.ts`: si se cambia un fichero, hay que cambiar el suyo.
+
+**Qué lo revertiría.** Nada previsible.

@@ -2393,3 +2393,32 @@ Issue #350, ADR-1700.
   detrás y era uno: el clon de partida llevaba meses sin traer nada.
 - **Que la mezcla sea limpia no quiere decir que pase la CI.** Un test nuevo daba por hecho el modelo
   de ejemplo (#356, resuelto en la spec 23). No se vio hasta probar con una copia que tiene otro.
+
+---
+
+## La fuente del panel va en el repositorio (#354)
+
+Spec [`24-la-fuente-va-en-el-repositorio.md`](specs/24-la-fuente-va-en-el-repositorio.md), ADR-1800.
+`next/font/google` descargaba la fuente en cada construcción y una respuesta rara tumbaba el build.
+Ahora los mismos dos ficheros están en `app/fuentes/`, con su licencia.
+
+### Lo verificado y lo que no
+
+- **Verificado:** `pnpm build` termina con `googleapis.com` y `gstatic.com` cortados, sin un solo
+  intento de conexión. El control es el código anterior con el mismo corte, que falla. Cinco pantallas
+  del panel y una muestra de pesos, **iguales píxel a píxel** antes y después. La CSP, idéntica. Siete
+  mutaciones, todas muertas.
+- **No verificado:** qué contestó Google las veces que falló. El mensaje se reproduce con una dirección
+  de fuente sin extensión, pero la respuesta de aquellos días no se guardó.
+
+### Qué es frágil
+
+- **La letra de reserva mide un 1 % más que antes** (`size-adjust` de 104,49 % a 105,53 %): `next/font`
+  la calcula ahora con el fichero y no con su tabla de Google. Solo se ve mientras carga la fuente.
+- **Nada actualiza la fuente.** `app/fuentes/README.md` dice cómo cambiarla a mano.
+
+### Lo que enseñó esta pasada
+
+- **El e2e nuevo pasaba en Windows y fallaba en CI, y la fuente llegaba bien en los dos.** El test
+  pedía al navegador la pila entera, que acaba en `local("Arial")`. El runner no tiene Arial, y
+  `document.fonts.load` da un `NetworkError` si falla cualquiera. Ahora pide solo la familia del panel.
