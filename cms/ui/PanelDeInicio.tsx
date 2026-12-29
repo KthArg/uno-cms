@@ -35,6 +35,7 @@ import { ANILLO_DE_FOCO, TARJETA } from './estilos';
  */
 
 import { EstadoDelAviso, type UltimoAvisoParaElPanel } from './EstadoDelAviso';
+import { EstadoDeLaVersion, type VersionParaElPanel } from './EstadoDeLaVersion';
 
 export interface Cifra {
   readonly valor: number;
@@ -62,6 +63,8 @@ export interface PanelDeInicioProps {
   readonly pendientes: number;
   /** El último aviso a la web de destino, o `null` si esa fase no está encendida (#286). */
   readonly ultimoAviso: UltimoAvisoParaElPanel | null;
+  /** Si hay algo nuevo de UnoCMS (spec 22). `null` si no aplica o si quien mira no administra. */
+  readonly version: VersionParaElPanel | null;
   /** El instante con el que se calcula el «hace…». Llega de fuera para poder probarlo. */
   readonly ahora: number;
   /**
@@ -82,6 +85,7 @@ export function PanelDeInicio({
   publicarTodo,
   pendientes,
   ultimoAviso,
+  version,
   ahora,
   idioma,
 }: PanelDeInicioProps) {
@@ -155,6 +159,7 @@ export function PanelDeInicio({
               </p>
 
               <EstadoDelAviso aviso={ultimoAviso} ahora={ahora} />
+              <EstadoDeLaVersion version={version} ahora={ahora} />
 
               <div className="mt-5">{publicarTodo}</div>
             </div>

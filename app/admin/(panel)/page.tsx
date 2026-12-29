@@ -7,6 +7,7 @@ import { listMedia } from '@/cms/core/media';
 import { leerPortadaDelPanel } from '@/cms/core/portada';
 import { publicacionesPorDia, totalDeLaVentana } from '@/cms/core/publicaciones';
 import { listUsers } from '@/cms/core/users';
+import { estadoDeLaVersion } from '@/cms/core/version';
 import { motivoLegible } from '@/cms/ui/motivoLegible';
 import { PanelDeInicio, type Cifra, type UltimaImagen } from '@/cms/ui/PanelDeInicio';
 import { PublishAllButton, type PublishAllResult } from '@/cms/ui/PublishAllButton';
@@ -33,7 +34,7 @@ export default async function PanelContenido() {
   // El inicio es del idioma que se está mirando: secciones, cifras y «Publicar todo» (ADR-1102).
   const idioma = await idiomaDeLaPantalla();
 
-  const [secciones, imagenes, serie, personas, aviso] = await Promise.all([
+  const [secciones, imagenes, serie, personas, aviso, version] = await Promise.all([
     listSections(idioma.codigo),
     listMedia(),
     publicacionesPorDia(),
@@ -44,6 +45,8 @@ export default async function PanelContenido() {
     // El último aviso a la web de destino (#286). Devuelve `null` —y **sin consultar la base de
     // datos**— cuando esa fase no está encendida, que es la inmensa mayoría de despliegues.
     ultimoAviso(),
+    // Solo administración: un editor no puede hacer nada con esto (spec 22 §5).
+    esAdmin ? estadoDeLaVersion() : Promise.resolve(null),
   ]);
 
   // Va después porque necesita saber cuál es la primera sección, y eso lo dice `listSections()`.
@@ -128,6 +131,7 @@ export default async function PanelContenido() {
               ...(aviso.motivo === undefined ? {} : { motivo: aviso.motivo }),
             }
       }
+      version={version}
       ahora={Date.now()}
       {...(idioma.etiqueta === undefined ? {} : { idioma: idioma.etiqueta })}
       publicarTodo={

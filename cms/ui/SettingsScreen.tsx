@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { ActionFieldError } from '@/cms/actions/pipeline';
+import { EstadoDeLaVersion, type VersionParaElPanel } from './EstadoDeLaVersion';
 import { FALLO_DE_RED } from './fallo-de-red';
 import { Icono } from './iconos';
 import { BOTON_PRINCIPAL, CAMPO, TARJETA, TITULO } from './estilos';
@@ -30,13 +31,22 @@ export interface SettingsScreenProps {
     readonly defaultDescription?: string;
     readonly ogImageUrl?: string;
   };
+  /** De qué versión de UnoCMS es este panel (spec 22). `null` si no se actualiza solo. */
+  readonly version?: VersionParaElPanel | null;
+  readonly ahora?: number;
   readonly onGuardar: (
     clave: 'site' | 'seo',
     valores: Record<string, string>
   ) => Promise<{ ok: boolean; message?: string; errores?: readonly ActionFieldError[] }>;
 }
 
-export function SettingsScreen({ nombreDelSitio, seo, onGuardar }: SettingsScreenProps) {
+export function SettingsScreen({
+  nombreDelSitio,
+  seo,
+  version = null,
+  ahora = 0,
+  onGuardar,
+}: SettingsScreenProps) {
   return (
     <div className="space-y-8">
       <div>
@@ -88,6 +98,8 @@ export function SettingsScreen({ nombreDelSitio, seo, onGuardar }: SettingsScree
         ]}
         onGuardar={onGuardar}
       />
+
+      <EstadoDeLaVersion version={version} ahora={ahora} completo />
     </div>
   );
 }

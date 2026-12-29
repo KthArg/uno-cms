@@ -142,8 +142,8 @@ diff nuestro cambiara.
 Aquí decía antes «las cuatro acciones son oficiales de GitHub», y eran cinco: `pnpm/action-setup`
 es de terceros y corría en todos los jobs. Esa va ahora anclada por SHA, y un test exige lo mismo
 a cualquier acción de terceros que se añada (T-S-21). El workflow corre con
-`permissions: contents: read`, **ningún job tiene secretos del repositorio** —los de CI son de
-usar y tirar y están escritos en el propio fichero— y el checkout ya no deja el token en
+`permissions: contents: read`, **ningún job de `ci.yml` tiene secretos del repositorio** —los de CI
+son de usar y tirar y están escritos en el propio fichero— y el checkout ya no deja el token en
 `.git/config`. Anclar también las oficiales convierte cada actualización en un commit a mano, y
 con Dependabot vigilándolas el coste supera al riesgo **en este proyecto**. En uno con secretos de
 despliegue en CI, la respuesta sería la contraria.
@@ -151,6 +151,21 @@ despliegue en CI, la respuesta sería la contraria.
 **Lo que queda suelto:** el job de Lighthouse ejecuta `pnpm dlx @lhci/cli@0.15.1`, con la versión
 fijada pero sus dependencias no, porque no pasan por nuestro `pnpm-lock.yaml`. Corre sin secretos
 y solo lee la build; se acepta así.
+
+### Lo que entra en `main` de uno-cms acaba en las copias que se actualizan solas
+
+Desde ADR-1600, una copia con la actualización encendida mezcla `main` de este repositorio cada día y
+lo despliega si pasa su CI. O sea que **quien pueda escribir en este `main` puede escribir en ellas**.
+Lo que hay en medio es la protección de rama de aquí y la CI de allí, que comprueba que funciona, no
+que sea bienintencionado.
+
+Lo que se acota (T-350-9, T-350-10):
+
+- La clave escribe en **un** repositorio y la ve solo el paso que empuja, que no ejecuta nada de lo
+  que se mezcla. Los tests y las dependencias corren en `ci.yml`, sin ella.
+- Se instala el commit exacto que probó la CI de ese mismo repositorio; un PR desde fuera no vale.
+- `actualizar.yml` ancla **todas** las acciones por SHA, también las de `actions/`. Es el caso que el
+  apartado anterior deja dicho: con un secreto de despliegue delante, la etiqueta no basta.
 
 ### La IP no es fiable si `next start` se expone sin nada delante
 

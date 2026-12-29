@@ -1,0 +1,188 @@
+name: actualizar
+
+# Trae lo nuevo de uno-cms a **esta copia**, lo prueba y, si pasa, lo despliega (spec 22, ADR-1600).
+#
+# Está apagado salvo que el repositorio tenga la variable `ACTUALIZACION_AUTOMATICA` a `si`. En
+# uno-cms no la tiene, y en una copia recién hecha tampoco. Un job que se salta no gasta minutos.
+# Cómo encenderlo está en `docs/DEVELOPER.md`, «Que una copia se actualice sola».
+#
+# Son dos jobs que nunca corren a la vez, con la CI de siempre en medio:
+#
+#   traer    → mezcla y sube la rama `actualizacion/uno-cms`
+#   (CI)     → `ci.yml` corre en esa rama, sin ninguna clave
+#   instalar → si salió en verde, `main` avanza a ese mismo commit y Vercel lo despliega
+
+# Aquí van ancladas por SHA todas las acciones, también las de `actions/`: es el único workflow con
+# una clave que escribe (`docs/SECURITY.md`).
+
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: ['actualizacion/uno-cms']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: actualizar
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '24'
+  RAMA: actualizacion/uno-cms
+  # La clave pública de github.com, fija: sin ella, `ssh` se fiaría de quien contestara. Es la que
+  # publica https://api.github.com/meta.
+  HOST_DE_GITHUB: github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+
+jobs:
+  traer:
+    name: traer
+    if: vars.ACTUALIZACION_AUTOMATICA == 'si' && github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Hace falta toda la historia para encontrar desde dónde se separó la copia.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: mezclar lo nuevo de uno-cms
+        id: mezcla
+        env:
+          REPETIR: ${{ github.event_name == 'workflow_dispatch' && '--repetir' || '' }}
+        # El script es el de uno-cms, no el de la copia: si tiene un fallo, el arreglo llega solo.
+        run: |
+          git fetch --no-tags https://github.com/KthArg/uno-cms.git main:refs/remotes/producto/main
+          git show refs/remotes/producto/main:scripts/traer-lo-nuevo.mjs > "$RUNNER_TEMP/traer-lo-nuevo.mjs"
+          node "$RUNNER_TEMP/traer-lo-nuevo.mjs" \
+            --de refs/remotes/producto/main \
+            --rama-previa "refs/remotes/origin/$RAMA" \
+            --informe "$RUNNER_TEMP/informe.md" $REPETIR
+      - name: subir la rama, que lanza la CI
+        if: steps.mezcla.outputs.estado == 'listo'
+        env:
+          CLAVE: ${{ secrets.CLAVE_DE_ACTUALIZACION }}
+        # Una clave de despliegue y no `GITHUB_TOKEN`: lo que empuja ese token no lanza la CI, y no
+        # puede tocar `.github/workflows`, que uno-cms cambia a menudo.
+        run: |
+          if [ -z "$CLAVE" ]; then
+            echo "::error::Falta el secreto CLAVE_DE_ACTUALIZACION."
+            exit 1
+          fi
+          install -m 600 /dev/null "$RUNNER_TEMP/clave"
+          printf '%s\n' "$CLAVE" > "$RUNNER_TEMP/clave"
+          printf '%s\n' "$HOST_DE_GITHUB" > "$RUNNER_TEMP/hosts"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/clave -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/hosts"
+          # Se fuerza **esta rama**, que solo escribe este workflow.
+          git push --force "git@github.com:$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$RAMA"
+          rm -f "$RUNNER_TEMP/clave"
+      - name: avisar de que hace falta una persona
+        if: steps.mezcla.outputs.estado == 'choca' || steps.mezcla.outputs.estado == 'sin-historia'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          titulo='La actualización automática necesita ayuda'
+          gh label create actualizacion --color D93F0B --force
+          abierto=$(gh issue list --label actualizacion --state open --json number --jq '.[0].number // empty')
+          if [ -n "$abierto" ]; then
+            gh issue edit "$abierto" --body-file "$RUNNER_TEMP/informe.md"
+          else
+            gh issue create --title "$titulo" --label actualizacion --body-file "$RUNNER_TEMP/informe.md"
+          fi
+      # Quien lo resolvió a mano no tiene que acordarse de cerrar el aviso.
+      - name: cerrar el aviso si ya está al día
+        if: steps.mezcla.outputs.estado == 'al-dia'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          abierto=$(gh issue list --label actualizacion --state open --json number --jq '.[0].number // empty')
+          if [ -n "$abierto" ]; then gh issue close "$abierto" --comment 'Esta copia ya está al día.'; fi
+
+  instalar:
+    name: instalar
+    # Solo la CI de un push a la rama **de este repositorio**. Un PR desde un fork puede llamar a su
+    # rama igual, y su CI también dispara `workflow_run`.
+    if: >-
+      vars.ACTUALIZACION_AUTOMATICA == 'si' &&
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      PROBADO: ${{ github.event.workflow_run.head_sha }}
+      RESULTADO: ${{ github.event.workflow_run.conclusion }}
+      REGISTRO: ${{ github.event.workflow_run.html_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: comprobar que lo probado sigue valiendo
+        id: valida
+        # Si `main` se movió o la rama ya es otra, no se instala: se probó una cosa que ya no es la
+        # que habría. La próxima vuelta mezcla y prueba lo de entonces.
+        run: |
+          if [ "$(git rev-parse "refs/remotes/origin/$RAMA")" = "$PROBADO" ] &&
+            git merge-base --is-ancestor HEAD "$PROBADO"; then
+            echo "vale=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Lo que se probó ya no es lo que hay. Se repite en la próxima vuelta."
+          fi
+      - name: desplegar lo probado
+        if: steps.valida.outputs.vale == 'si' && env.RESULTADO == 'success'
+        env:
+          CLAVE: ${{ secrets.CLAVE_DE_ACTUALIZACION }}
+        # `GITHUB_REF_NAME` es la rama principal: en `workflow_run` GitHub no da otra.
+        # Sin `--force`: si `main` se movió en este instante, GitHub lo rechaza y no se pisa nada.
+        run: |
+          install -m 600 /dev/null "$RUNNER_TEMP/clave"
+          printf '%s\n' "$CLAVE" > "$RUNNER_TEMP/clave"
+          printf '%s\n' "$HOST_DE_GITHUB" > "$RUNNER_TEMP/hosts"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/clave -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/hosts"
+          git push "git@github.com:$GITHUB_REPOSITORY.git" "$PROBADO:refs/heads/$GITHUB_REF_NAME"
+          git push "git@github.com:$GITHUB_REPOSITORY.git" --delete "refs/heads/$RAMA"
+          rm -f "$RUNNER_TEMP/clave"
+      - name: contar cómo ha ido
+        if: steps.valida.outputs.vale == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          titulo='La actualización automática necesita ayuda'
+          gh label create actualizacion --color D93F0B --force
+          abierto=$(gh issue list --label actualizacion --state open --json number --jq '.[0].number // empty')
+          if [ "$RESULTADO" = success ]; then
+            if [ -n "$abierto" ]; then gh issue close "$abierto" --comment 'Ya ha entrado y se está desplegando.'; fi
+            exit 0
+          fi
+          {
+            echo 'Lo nuevo de uno-cms no ha pasado las pruebas de esta copia. **Lo que está en línea no se ha tocado.**'
+            echo
+            echo "- Qué ha fallado: $REGISTRO"
+            echo "- La mezcla está en la rama \`$RAMA\`."
+            echo
+            echo 'Se vuelve a probar cuando haya algo más nuevo en uno-cms, o al lanzar `actualizar` a mano.'
+          } > "$RUNNER_TEMP/informe.md"
+          if [ -n "$abierto" ]; then
+            gh issue edit "$abierto" --body-file "$RUNNER_TEMP/informe.md"
+          else
+            gh issue create --title "$titulo" --label actualizacion --body-file "$RUNNER_TEMP/informe.md"
+          fi

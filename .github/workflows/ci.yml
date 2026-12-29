@@ -3,7 +3,9 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    # La segunda es la de la actualización automática de las copias (spec 22): `actualizar.yml`
+    # espera a que este workflow termine ahí para llevarla a `main`. En uno-cms no existe.
+    branches: [main, 'actualizacion/uno-cms']
 
 # Un PR que recibe varios push seguidos no debe dejar ejecuciones zombis consumiendo
 # minutos ni, peor, reportando un verde de un commit ya superado.

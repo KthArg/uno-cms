@@ -18,3 +18,6 @@ en qué idioma se trabaja (ADR-1102).
 `web-externa.ts` decide si la landing vive fuera de este despliegue: lo que declara `cms.config.ts`
 con `webExterna`, o la vista previa remota puesta (spec 18, ADR-1200). Con eso decide la raíz si
 lleva al panel y el sitemap si anuncia algo.
+
+`version.ts` compara la versión de uno-cms que lleva una copia con la última publicada (spec 22,
+ADR-1600). Sin versión apuntada en `cms/version-instalada.json` no pregunta nada a nadie.
