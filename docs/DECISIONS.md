@@ -1792,3 +1792,20 @@ El código va **en el mismo envío** que la contraseña, no en un paso aparte: u
 - Se añade una dependencia, `uqr`, para el QR. No tiene dependencias propias.
 
 **Qué lo revertiría.** Llaves físicas (WebAuthn). Con ellas, TOTP pasaría a ser la segunda opción y no la única.
+
+## ADR-1600 — Zod pasa a la 4, y la traducción de sus errores recibe el valor validado (resuelve #353)
+
+**Contexto.** SPEC §2 fijaba «Zod v3». GHSA-mrhx-c7xc-m3w5 (alto: agotar la memoria validando colecciones con tope) afecta a toda la serie 3 y solo se corrige en la 4.6.6, y §11 exige `pnpm audit` sin avisos altos. No es un aviso lejano: `reorderItems` valida una lista con tope y es una action que se puede llamar a mano.
+
+La 4 cambia los nombres de los códigos de error, y los mensajes que lee quien edita salen de traducir esos códigos. Una traducción vieja no falla: cae en el respaldo genérico.
+
+**Decisión.**
+
+1. `zod` 4, y SPEC §2 enmendada.
+2. `fieldsFromZod(error, recibido)` pide **el valor que se validó**, y es obligatorio. Zod 4 ya no dice en el error si el campo faltaba o traía otro tipo, y son dos frases distintas. La alternativa, `reportInput`, mete lo recibido en cada error, y `cms/core/content.ts` escribe esos errores en el registro.
+3. Los valores por defecto usan `prefault` y no `default`. En la 4, `default` devuelve el valor sin validarlo y compartiendo sus objetos internos con la configuración; `prefault` hace lo que hacía `default` en la 3.
+4. Los mensajes, uno por tipo de fallo, están fijados en `tests/unit/mensajes-de-campo.test.ts`. Se escribió y pasó con la 3 antes de subir.
+
+**A cambio de qué.** `fieldsFromZod` se exporta, así que un fork que la llame en sus propias actions tiene que pasarle el segundo argumento; se lo dice el compilador. Y la 4 es más estricta en tres sitios: un identificador tiene que ser un UUID bien formado (los nuestros los genera Postgres y lo son), `Infinity` deja de ser un número válido y un entero no puede pasar de 2^53 − 1.
+
+**Qué lo revertiría.** Nada previsible: la serie 3 no tiene versión corregida.

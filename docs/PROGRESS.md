@@ -2287,3 +2287,26 @@ issue [#10](https://github.com/KthArg/uno-cms/issues/10), ADR-1400 y la enmienda
 - **La primera comprobación de dirección del e2e era demasiado estricta.** Tras entrar, Next sirve
   la pantalla de alta con la barra aún en `/admin`: la redirección ocurre dentro de la navegación
   de la action. Lo que importa —que no se pinte el panel— se comprueba por contenido.
+
+---
+
+## Zod 4 y los avisos de dependencias (#353)
+
+Cinco dependencias con avisos altos o críticos bloqueaban el job `audit` en todos los PR. Cuatro se
+cierran con `overrides`; `zod` 3 no tenía parche y obligó a pasar a la 4 (ADR-1600).
+
+### Qué es frágil
+
+- **Los `overrides` de `zod`, `undici`, `vite`, `cross-spawn` y `parse5` no se quitan solos.** Están
+  en `PENDIENTES.md` con lo que hay que mirar para quitarlos.
+- **`@vercel/cli-config` pide `zod` 4.1.11 exacta** y recibe la 4.6.x. Es la misma mayor, pero esa
+  combinación no la prueba Vercel, y contra Vercel Blob de verdad solo lo ejercita `pnpm test:humo`.
+
+### Lo que enseñó esta pasada
+
+- **Los tests que había no habrían visto casi nada.** Los mensajes de error solo se comprobaban en
+  dos casos de integración. Escribir antes la tabla entera, contra la versión vieja, es lo que
+  convirtió «parece que funciona igual» en diecisiete casos en rojo con nombre.
+- **El compilador no lo cubría todo.** Señaló los códigos de error renombrados, pero no que `default`
+  había dejado de validar y de copiar. Eso solo salió por un test escrito después de leer cómo
+  cambiaba.

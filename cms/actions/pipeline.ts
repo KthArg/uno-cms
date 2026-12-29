@@ -85,30 +85,35 @@ const DEFAULT_MESSAGES: Record<ActionErrorCode, string> = {
  *
  * 1. Los mensajes por defecto de Zod están en inglés, y `SPEC.md` §9 pide español llano.
  *    Dejar `message` en español y `fields[].message` en inglés se nota en cuanto se usa.
- * 2. Algunos **devuelven el valor recibido**: `z.enum` produce "Invalid enum value. Expected
- *    'a' | 'b', received 'xyz'". React lo escapa al pintarlo, así que no es XSS, pero es
- *    entrada del usuario reflejada sin motivo — y al editor no le dice nada que no sepa.
+ * 2. Algunos **devuelven lo recibido**: una clave de más produce `Unrecognized key: "xyz"`, con
+ *    la clave tal cual llegó. React lo escapa al pintarlo, así que no es XSS, pero es entrada
+ *    del usuario reflejada sin motivo — y al editor no le dice nada que no sepa.
  *
  * El respaldo es deliberadamente genérico: ante un código que no está en la lista, se
  * prefiere un mensaje poco útil a uno que arrastre el valor de vuelta.
+ *
+ * Ese respaldo es también lo que hace callada una subida de zod que renombre códigos (#353): no
+ * falla nada, solo se pierden las frases concretas. Lo vigila `tests/unit/mensajes-de-campo.test.ts`.
  */
-function mensajeDeCampo(issue: z.ZodIssue): string {
+function mensajeDeCampo(issue: z.core.$ZodIssue, falta: boolean): string {
   switch (issue.code) {
     case 'invalid_type':
-      return issue.received === 'undefined' ? 'Este campo es obligatorio.' : 'Revisa este campo.';
+      return falta ? 'Este campo es obligatorio.' : 'Revisa este campo.';
     case 'too_small':
-      return typeof issue.minimum === 'number' && issue.type === 'string' && issue.minimum <= 1
+      return typeof issue.minimum === 'number' && issue.origin === 'string' && issue.minimum <= 1
         ? 'Este campo es obligatorio.'
         : `Se ha quedado corto: mínimo ${String(issue.minimum)}.`;
     case 'too_big':
       return `Se ha pasado de largo: máximo ${String(issue.maximum)}.`;
-    case 'invalid_string':
-      return issue.validation === 'email'
+    case 'invalid_format':
+      return issue.format === 'email'
         ? 'Escribe un correo válido.'
-        : issue.validation === 'url'
+        : issue.format === 'url'
           ? 'Escribe una dirección válida.'
           : 'Revisa el formato de este campo.';
-    case 'invalid_enum_value':
+    case 'invalid_value':
+      // Con un solo valor posible es un `z.literal`: no hay opciones entre las que elegir.
+      if (issue.values.length === 1) return 'Revisa este campo.';
       // A propósito sin listar lo recibido ni lo esperado: lo esperado es un desplegable en
       // el panel, y lo recibido es entrada del usuario.
       return 'Elige una de las opciones disponibles.';
@@ -143,11 +148,28 @@ export function failFields(
   };
 }
 
-/** Traduce los problemas de un esquema de contenido a errores de campo, ya en español. */
-export function fieldsFromZod(error: z.ZodError): ActionFieldError[] {
+/** Si en esa ruta no llegó nada. `null` no cuenta: alguien lo mandó. */
+function faltaEn(recibido: unknown, path: readonly PropertyKey[]): boolean {
+  let actual = recibido;
+  for (const tramo of path) {
+    if (typeof actual !== 'object' || actual === null) return true;
+    actual = (actual as Record<PropertyKey, unknown>)[tramo];
+  }
+  return actual === undefined;
+}
+
+/**
+ * Traduce los problemas de un esquema de contenido a errores de campo, ya en español.
+ *
+ * Pide **lo mismo que se le dio al esquema** porque zod 4 ya no dice en el error si el campo
+ * faltaba o traía otro tipo, y son dos frases distintas. Zod puede adjuntar el valor a cada error
+ * (`reportInput`), pero `cms/core/content.ts` escribe esos errores en el registro y acabaría
+ * ahí el contenido de alguien. Es obligatorio para que no se pueda olvidar.
+ */
+export function fieldsFromZod(error: z.ZodError, recibido: unknown): ActionFieldError[] {
   return error.issues.map((issue) => ({
     path: issue.path.join('.'),
-    message: mensajeDeCampo(issue),
+    message: mensajeDeCampo(issue, faltaEn(recibido, issue.path)),
   }));
 }
 
@@ -365,7 +387,7 @@ export function defineAction<Input, Output>(
         ok: false,
         code: 'VALIDATION_FAILED',
         message: DEFAULT_MESSAGES.VALIDATION_FAILED,
-        fields: fieldsFromZod(parsed.error),
+        fields: fieldsFromZod(parsed.error, input),
       };
     }
 
