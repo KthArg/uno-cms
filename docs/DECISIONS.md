@@ -1809,3 +1809,15 @@ La 4 cambia los nombres de los códigos de error, y los mensajes que lee quien e
 **A cambio de qué.** `fieldsFromZod` se exporta, así que un fork que la llame en sus propias actions tiene que pasarle el segundo argumento; se lo dice el compilador. Y la 4 es más estricta en tres sitios: un identificador tiene que ser un UUID bien formado (los nuestros los genera Postgres y lo son), `Infinity` deja de ser un número válido y un entero no puede pasar de 2^53 − 1.
 
 **Qué lo revertiría.** Nada previsible: la serie 3 no tiene versión corregida.
+
+## ADR-1800 — La fuente del panel va en el repositorio, no se descarga al construir (resuelve #354)
+
+**Contexto.** `next/font/google` pide la fuente a Google en cada construcción. Una respuesta rara tumbó un job de CI y un despliegue de Vercel. En una copia que se actualiza sola, ese despliegue no lo reintenta nadie.
+
+**Decisión.** `next/font/local` con los dos woff2 que servía Google, versionados en `app/fuentes/` junto a su licencia (OFL 1.1). Son 68 KB en total. La familia, los pesos, los dos juegos de caracteres y la CSP no cambian. `tests/unit/la-fuente-va-en-el-repositorio.test.ts` impide volver atrás.
+
+La alternativa era reintentar el build cuando fallara. Se descarta: habría que hacerlo en CI y en el Vercel de cada copia, y deja la dependencia donde estaba.
+
+**A cambio de qué.** Las mejoras de la fuente ya no llegan solas: hay que cambiar los ficheros a mano, y `app/fuentes/README.md` dice cómo. Y los `unicode-range`, que antes traía la hoja de Google, ahora están escritos en `app/fuente.ts`: si se cambia un fichero, hay que cambiar el suyo.
+
+**Qué lo revertiría.** Nada previsible.
