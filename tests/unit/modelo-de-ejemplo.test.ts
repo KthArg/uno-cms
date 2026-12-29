@@ -10,14 +10,21 @@ import { DEL_EJEMPLO } from '../e2e/support/del-ejemplo';
 const leer = (...ruta: string[]) =>
   readFileSync(join(REPO_ROOT, ...ruta), 'utf8').replaceAll('\r\n', '\n');
 
+/**
+ * Lo que solo se exige en uno-cms. Una copia tiene su modelo, y sus tests propios importan su web y
+ * nombran lo suyo: exigírselo le pararía las actualizaciones por hacer lo que debe.
+ *
+ * `GITHUB_REPOSITORY` lo pone GitHub Actions: en local estos casos se saltan.
+ */
+const EN_UNO_CMS = process.env['GITHUB_REPOSITORY'] === 'KthArg/uno-cms';
+
 /** Las claves y los nombres visibles que solo existen en el modelo de ejemplo. */
 const DEL_MODELO =
   /\b(hero|testimonials|faqs)\b|\b(Portada|Testimonios|Preguntas frecuentes|Sobre nosotros)\b/;
 
 describe('T-356-2 — el modelo de los tests es el de fábrica', () => {
-  // Solo en uno-cms: en una copia, que sean distintos es justo lo que se quiere.
   it
-    .runIf(process.env['GITHUB_REPOSITORY'] === 'KthArg/uno-cms')
+    .runIf(EN_UNO_CMS)
     .each([
       ['cms.config.ts', 'cms.config.ts'],
       ...['About', 'Faqs', 'Hero', 'Testimonials'].map((n) => [
@@ -33,7 +40,7 @@ describe('T-356-3 — los e2e que dependen del modelo de ejemplo están en la li
   const E2E = readdirSync(join(REPO_ROOT, 'tests/e2e')).filter((f) => f.endsWith('.spec.ts'));
   const declarados = DEL_EJEMPLO.map((patron) => patron.replace('**/', ''));
 
-  it('todos los que lo nombran', () => {
+  it.runIf(EN_UNO_CMS)('todos los que lo nombran', () => {
     const nombran = E2E.filter((f) => DEL_MODELO.test(sinComentarios(leer('tests/e2e', f))));
 
     expect(nombran.length).toBeGreaterThan(5);
@@ -46,7 +53,7 @@ describe('T-356-3 — los e2e que dependen del modelo de ejemplo están en la li
 });
 
 describe('T-356-4 — las demás suites no tocan la landing', () => {
-  it('nadie importa `components/site`', () => {
+  it.runIf(EN_UNO_CMS)('nadie importa `components/site`', () => {
     const culpables = ['unit', 'ui', 'integration'].flatMap((suite) =>
       readdirSync(join(REPO_ROOT, 'tests', suite))
         .filter((f) => /\.tsx?$/.test(f))

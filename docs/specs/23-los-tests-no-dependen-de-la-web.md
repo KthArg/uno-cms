@@ -29,7 +29,10 @@ el que viene de fábrica, así que en la CI de uno-cms —y solo ahí— se comp
 | ------- | --------------------------------------------------------------------------------------------- |
 | T-356-1 | Con un `cms.config.ts` sin ninguna clave del de ejemplo, pasan las tres suites y el typecheck |
 | T-356-2 | En uno-cms, los ficheros de `tests/ejemplo/` son los de fábrica                               |
-| T-356-3 | Un e2e que nombra algo del modelo de ejemplo está en `DEL_EJEMPLO`                            |
-| T-356-4 | Ningún test de esas suites importa `components/site`                                          |
+| T-356-3 | En uno-cms, un e2e que nombra algo del modelo de ejemplo está en `DEL_EJEMPLO`                |
+| T-356-4 | En uno-cms, ningún test de esas suites importa `components/site`                              |
+
+T-356-3 y T-356-4 se exigían también en las copias, y ponían en rojo a la que probara su propia web:
+salió al actualizar dos de verdad.
 
 T-356-1 no es un test: es cambiar el modelo y ejecutar. Se hizo y está contado en `PROGRESS.md`.

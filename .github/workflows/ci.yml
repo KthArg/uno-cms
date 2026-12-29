@@ -337,9 +337,19 @@ jobs:
           done
           echo "::error::El servidor no respondió en 30 s."
           exit 1
+      # Con `webExterna: true` (spec 18) la raíz lleva al panel: aquí no hay landing que medir, y la
+      # de verdad se mide en su repositorio. El job termina bien y lo dice, porque `ci` lo exige.
+      - name: mirar si hay landing que medir
+        id: landing
+        run: |
+          if grep -qE '^\s*webExterna:\s*true' cms.config.ts; then
+            echo "::notice::La web vive fuera (webExterna): no hay landing que medir aquí."
+            echo "mide=no" >> "$GITHUB_OUTPUT"
+          fi
       # Comprobación previa: si la landing enseñara el aviso de "sin configurar", Lighthouse
       # mediría esa página y sacaría cien sin que nadie lo notara.
       - name: comprobar que la landing sirve el contenido
+        if: steps.landing.outputs.mide != 'no'
         run: |
           if ! curl -sf http://127.0.0.1:3210/ | grep -q "Reformas que se entregan a tiempo"; then
             echo "::error::La landing no está sirviendo el contenido de ejemplo."
@@ -358,9 +368,10 @@ jobs:
       # y tirar para pilotar un navegador. La versión va fijada para que la medida de hoy sea
       # comparable con la de mañana.
       - name: presupuestos de SPEC §8
+        if: steps.landing.outputs.mide != 'no'
         run: pnpm dlx @lhci/cli@0.15.1 autorun --config=lighthouserc.json
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && steps.landing.outputs.mide != 'no'
         with:
           name: lighthouse
           path: .lighthouseci
