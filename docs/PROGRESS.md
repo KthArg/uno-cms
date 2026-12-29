@@ -2416,3 +2416,9 @@ Ahora los mismos dos ficheros están en `app/fuentes/`, con su licencia.
 - **La letra de reserva mide un 1 % más que antes** (`size-adjust` de 104,49 % a 105,53 %): `next/font`
   la calcula ahora con el fichero y no con su tabla de Google. Solo se ve mientras carga la fuente.
 - **Nada actualiza la fuente.** `app/fuentes/README.md` dice cómo cambiarla a mano.
+
+### Lo que enseñó esta pasada
+
+- **El e2e nuevo pasaba en Windows y fallaba en CI, y la fuente llegaba bien en los dos.** El test
+  pedía al navegador la pila entera, que acaba en `local("Arial")`. El runner no tiene Arial, y
+  `document.fonts.load` da un `NetworkError` si falla cualquiera. Ahora pide solo la familia del panel.

@@ -24,8 +24,11 @@ async function anchos(page: Page, texto: string): Promise<number[]> {
 
     // `load` pide lo que haga falta para ese texto y espera a que llegue; medir antes daría el
     // ancho de la reserva.
-    const familia = getComputedStyle(panel).fontFamily;
-    await document.fonts.load(`64px ${familia}`, contenido);
+    //
+    // **Solo la familia del panel, y no la pila entera.** La reserva es `local("Arial")`, y donde no
+    // hay Arial —el runner de CI, cualquier Linux— `load` la da por fallida con un `NetworkError`,
+    // aunque la nuestra haya llegado bien. Falló así en CI y pasaba en Windows.
+    await document.fonts.load('64px "Schibsted Grotesk"', contenido);
 
     const medidas = muestras.map((muestra) => muestra.getBoundingClientRect().width);
     muestras.forEach((muestra) => muestra.remove());
