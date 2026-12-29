@@ -22,6 +22,7 @@ export function Testimonials() {
           // de un render y suficiente para una lista que no se reordena en el navegador.
           <li
             key={`${testimonio.author}-${indice}`}
+            data-cms-item={indice}
             className="rounded-lg border border-slate-200 bg-white p-6"
           >
             <blockquote className="text-slate-700">{testimonio.quote}</blockquote>

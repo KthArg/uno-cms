@@ -26,13 +26,29 @@ interface Cliente {
 
 let crearCliente: (origen: string) => Cliente;
 
+/**
+ * Las conexiones que abre cada caso, para cerrarlas al terminar.
+ *
+ * El cliente se queda mirando la página mientras vive, y eso incluye un temporizador. Sin cerrarlo,
+ * el último saltaba **después** de que Vitest desmontara el DOM: `document is not defined`, con los
+ * 1640 casos en verde y la suite en rojo. Solo se veía según lo que tardara la máquina.
+ */
+const abiertas: (() => unknown)[] = [];
+
 beforeAll(async () => {
   const url = `data:text/javascript;base64,${Buffer.from(FUENTE_DEL_CLIENTE_REMOTO, 'utf8').toString('base64')}`;
   const modulo = (await import(/* @vite-ignore */ url)) as {
     crearCliente: (origen: string) => Cliente;
   };
 
-  crearCliente = modulo.crearCliente;
+  crearCliente = (origen) => {
+    const conectar = modulo.crearCliente(origen);
+    return (alCambiar, opciones) => {
+      const parar = conectar(alCambiar, opciones);
+      abiertas.push(parar);
+      return parar;
+    };
+  };
 });
 
 /** La respuesta de la ruta de borradores, con el contenido que se quiera. */
@@ -61,6 +77,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  for (const parar of abiertas.splice(0)) parar();
   vi.restoreAllMocks();
 });
 

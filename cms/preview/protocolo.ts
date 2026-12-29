@@ -43,9 +43,25 @@ export interface MensajeDeToken {
   readonly vidaEnSegundos: number;
 }
 
+/** Lo que pide el selector del panel: enséñame otro de los sitios donde sale esto (spec 21). */
+export interface MensajeDeIrA {
+  readonly type: 'cms:go-to';
+  readonly indice: number;
+}
+
+/** En qué sitios de la página sale lo que se edita, y en cuál se está (spec 21 §3.3). */
+export interface MensajeDeLugares {
+  readonly type: 'cms:places';
+  /** Un nombre por sitio. Vacío si la web no le ha puesto ninguno. */
+  readonly nombres: readonly string[];
+  readonly actual: number;
+}
+
 /** Lo que manda el iframe de vuelta (SPEC §6.1 paso 5). */
-export type MensajeDelIframe =
-  { readonly type: 'cms:ready' } | { readonly type: 'cms:section-visible'; readonly key: string };
+export type MensajeDelIframe = { readonly type: 'cms:ready' } | MensajeDeLugares;
+
+/** Los botones que caben sin que el selector se coma la vista previa. */
+export const MAXIMO_DE_LUGARES = 12;
 
 /**
  * Cada cuánto se manda como mucho, en milisegundos.
@@ -126,4 +142,27 @@ export function esMensajeDeToken(valor: unknown): valor is MensajeDeToken {
   if (typeof mensaje.token !== 'string' || mensaje.token === '') return false;
 
   return typeof mensaje.vidaEnSegundos === 'number' && Number.isFinite(mensaje.vidaEnSegundos);
+}
+
+export function esMensajeDeIrA(valor: unknown): valor is MensajeDeIrA {
+  if (typeof valor !== 'object' || valor === null) return false;
+
+  const mensaje = valor as Partial<MensajeDeIrA>;
+  return mensaje.type === 'cms:go-to' && typeof mensaje.indice === 'number';
+}
+
+/**
+ * La forma del aviso de lugares. Lo manda **la web de destino**, que no es código nuestro: los
+ * nombres acaban en botones del panel, así que tienen que ser cadenas y no cualquier cosa.
+ */
+export function esMensajeDeLugares(valor: unknown): valor is MensajeDeLugares {
+  if (typeof valor !== 'object' || valor === null) return false;
+
+  const mensaje = valor as Partial<MensajeDeLugares>;
+  return (
+    mensaje.type === 'cms:places' &&
+    typeof mensaje.actual === 'number' &&
+    Array.isArray(mensaje.nombres) &&
+    mensaje.nombres.every((nombre) => typeof nombre === 'string')
+  );
 }
