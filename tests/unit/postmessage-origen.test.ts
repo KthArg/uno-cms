@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { sinComentarios } from '../support/codigo';
 import { listTypeScriptFiles, REPO_ROOT } from '../support/module-boundary';
+import { CARGA_DE_MODULO_MS } from '../support/timeouts';
 
 /**
  * T-J-2: **ningún `postMessage` del proyecto usa `'*'` como destino** (SPEC §6.2).
@@ -26,22 +27,27 @@ function ficheros(): string[] {
 /** `postMessage(loQueSea, '*')`, con cualquiera de las dos comillas. */
 const A_CUALQUIERA = /postMessage\([\s\S]*?,\s*['"]\*['"]\s*\)/;
 
-describe('T-J-2 — postMessage siempre con origen explícito', () => {
-  it('nadie manda a `*`', () => {
-    const culpables = ficheros()
-      .filter((fichero) => A_CUALQUIERA.test(sinComentarios(readFileSync(fichero, 'utf8'))))
-      .map((fichero) => fichero.replace(REPO_ROOT, ''));
+// Lee y analiza todo el código: con cobertura, en CI, roza los 5 s por defecto.
+describe(
+  'T-J-2 — postMessage siempre con origen explícito',
+  { timeout: CARGA_DE_MODULO_MS },
+  () => {
+    it('nadie manda a `*`', () => {
+      const culpables = ficheros()
+        .filter((fichero) => A_CUALQUIERA.test(sinComentarios(readFileSync(fichero, 'utf8'))))
+        .map((fichero) => fichero.replace(REPO_ROOT, ''));
 
-    expect(culpables, 'Usa window.location.origin en vez de "*".').toEqual([]);
-  });
+      expect(culpables, 'Usa window.location.origin en vez de "*".').toEqual([]);
+    });
 
-  it('y hay al menos un postMessage que revisar', () => {
-    // Verificación del propio test: si algún día no quedara ninguno, lo de arriba pasaría en
-    // vacío dando una sensación de cobertura que no existe.
-    const conMensajes = ficheros().filter((fichero) =>
-      sinComentarios(readFileSync(fichero, 'utf8')).includes('postMessage(')
-    );
+    it('y hay al menos un postMessage que revisar', () => {
+      // Verificación del propio test: si algún día no quedara ninguno, lo de arriba pasaría en
+      // vacío dando una sensación de cobertura que no existe.
+      const conMensajes = ficheros().filter((fichero) =>
+        sinComentarios(readFileSync(fichero, 'utf8')).includes('postMessage(')
+      );
 
-    expect(conMensajes.length).toBeGreaterThan(0);
-  });
-});
+      expect(conMensajes.length).toBeGreaterThan(0);
+    });
+  }
+);
