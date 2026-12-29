@@ -2310,3 +2310,26 @@ cierran con `overrides`; `zod` 3 no tenía parche y obligó a pasar a la 4 (ADR-
 - **El compilador no lo cubría todo.** Señaló los códigos de error renombrados, pero no que `default`
   había dejado de validar y de copiar. Eso solo salió por un test escrito después de leer cómo
   cambiaba.
+
+---
+
+## La fuente del panel va en el repositorio (#354)
+
+Spec [`24-la-fuente-va-en-el-repositorio.md`](specs/24-la-fuente-va-en-el-repositorio.md), ADR-1800.
+`next/font/google` descargaba la fuente en cada construcción y una respuesta rara tumbaba el build.
+Ahora los mismos dos ficheros están en `app/fuentes/`, con su licencia.
+
+### Lo verificado y lo que no
+
+- **Verificado:** `pnpm build` termina con `googleapis.com` y `gstatic.com` cortados, sin un solo
+  intento de conexión. El control es el código anterior con el mismo corte, que falla. Cinco pantallas
+  del panel y una muestra de pesos, **iguales píxel a píxel** antes y después. La CSP, idéntica. Siete
+  mutaciones, todas muertas.
+- **No verificado:** qué contestó Google las veces que falló. El mensaje se reproduce con una dirección
+  de fuente sin extensión, pero la respuesta de aquellos días no se guardó.
+
+### Qué es frágil
+
+- **La letra de reserva mide un 1 % más que antes** (`size-adjust` de 104,49 % a 105,53 %): `next/font`
+  la calcula ahora con el fichero y no con su tabla de Google. Solo se ve mientras carga la fuente.
+- **Nada actualiza la fuente.** `app/fuentes/README.md` dice cómo cambiarla a mano.

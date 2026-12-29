@@ -217,6 +217,10 @@ Las lecturas van por `getContent` y `getCollection`, que llevan caché con el ta
 Y si añades secciones, acuérdate de `app/preview/page.tsx`: monta las mismas, con el proveedor
 de vista previa. Es el único sitio donde la lista de secciones aparece dos veces.
 
+**Si tu web lleva fuente propia, guárdala en el repositorio** y úsala con `next/font/local`.
+`next/font/google` la descarga en cada construcción, y si Google contesta algo raro el despliegue se
+cae (ADR-1800). `app/fuente.ts` es un ejemplo.
+
 ### 4. Si tu web habla más de un idioma
 
 Declara los idiomas en `cms.config.ts`. **El primero es el de por defecto**:

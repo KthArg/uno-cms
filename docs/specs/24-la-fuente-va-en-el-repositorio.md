@@ -20,8 +20,10 @@ Ha pasado en CI y en un despliegue de Vercel. En una copia que se actualiza sola
 **De dónde sale ese mensaje, leído en el código de Next 15.5.28.** El cargador de Google saca la
 extensión del fichero con `/\.(woff|woff2|eot|ttf|otf)$/.exec(url)[1]`, y es el único sitio del
 cargador que lee un `exec` sin comprobar que haya encontrado algo. O sea: Google dio una hoja de
-estilos válida con una dirección de fuente que no acaba en una de esas extensiones. **La respuesta
-concreta no se guardó**, así que lo que contestó Google sigue siendo una deducción.
+estilos válida con una dirección de fuente que no acaba en una de esas extensiones. Reproducido
+sirviéndole al build una hoja con `https://fonts.gstatic.com/l/font?kit=abc`: sale el mismo mensaje, en
+esa línea. **La respuesta que dio Google aquellos días no se guardó**, así que eso sigue siendo una
+deducción.
 
 ## 2. Qué se decide
 
