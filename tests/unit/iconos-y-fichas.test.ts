@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from '../support/module-boundary';
@@ -151,27 +151,18 @@ describe('T-215-4 — ningún icono llega a la landing pública', () => {
     //
     // Esto va además del presupuesto de JavaScript porque el presupuesto avisa tarde y mal: se
     // pone rojo cuando el bulto ya está dentro, y no dice de qué es.
-    const deLaLanding = [
-      'app/(site)/layout.tsx',
-      'app/(site)/page.tsx',
-      // Desde la spec 17 la composición vive aquí, y `/[idioma]` la reutiliza.
-      'app/(site)/landing.tsx',
-      'app/(site)/[idioma]/page.tsx',
-      'components/site/Hero.tsx',
-      'components/site/About.tsx',
-      'components/site/Faqs.tsx',
-      'components/site/Testimonials.tsx',
-    ];
+    //
+    // Se recorren los directorios y no una lista de nombres: las secciones de cada copia se llaman
+    // de otra manera, y con la lista esto pasaba sin mirar ninguna (spec 23).
+    const deLaLanding = ['app/(site)', 'components/site'].flatMap((raiz) =>
+      readdirSync(join(REPO_ROOT, raiz), { recursive: true, encoding: 'utf8' })
+        .filter((ruta) => /\.tsx?$/.test(ruta))
+        .map((ruta) => join(raiz, ruta))
+    );
+    expect(deLaLanding.length, 'no se está leyendo la landing').toBeGreaterThan(3);
 
     const contaminados = deLaLanding.filter((ruta) => {
-      let texto: string;
-      try {
-        texto = readFileSync(join(REPO_ROOT, ruta), 'utf8');
-      } catch {
-        // Un fichero que ya no existe no es un fallo de esta guarda; lo cazaría el suyo.
-        return false;
-      }
-
+      const texto = readFileSync(join(REPO_ROOT, ruta), 'utf8');
       return texto.includes('lucide-react') || texto.includes('cms/ui/iconos');
     });
 

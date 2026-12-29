@@ -2348,3 +2348,18 @@ Issue #351, ADR-1500.
   capturas enseñaron que media vista previa quedaba fuera de la ventana (T-351-21).
 - **«Tests passed» no es verde.** Vitest contó 1253 aprobados con un error sin capturar al lado: el
   cliente remoto reventaba con un índice que no era un número.
+
+---
+
+## Los tests no dependen de la web de cada copia (spec 23)
+
+Issue #356. Los tests de `unit`, `ui` e `integration` usan el modelo de `tests/ejemplo/`, y los e2e
+que dependen del de fábrica están en una lista que una copia puede dejar fuera de una vez.
+
+**Verificado:** se cambió `cms.config.ts` por otro sin ninguna clave del de ejemplo, se borró la
+landing de fábrica y pasaron las tres suites (1214 y 382) y el `typecheck`. Con `collections: {}` no
+compila, y eso ya pasaba antes (#359).
+
+**Lo que enseñó:** la guarda que impide meter iconos en la landing (T-215-4) tenía los nombres de los
+ficheros escritos y daba por bueno el que no existía. En una copia con otras secciones pasaba sin
+mirar ninguna. Ahora recorre los directorios.

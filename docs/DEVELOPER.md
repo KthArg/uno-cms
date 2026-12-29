@@ -544,6 +544,13 @@ sigue abierto.
   `webExterna: true` deja de servirse en `/`, que lleva al panel (spec 18). Sin declararlo, se
   sigue sirviendo hasta que la vista previa remota esté bien puesta.
 
+### Los tests, en una web que ya no es la de ejemplo
+
+Los de `unit`, `ui` e `integration` no hay que tocarlos: usan el modelo de `tests/ejemplo/`, no el
+tuyo (spec 23). Si escribes uno que necesite el tuyo, `tests/ejemplo/README.md` dice cómo. Los e2e van contra tu web, y los que dependen del contenido de ejemplo están en
+`DEL_EJEMPLO` (`tests/e2e/support/del-ejemplo.ts`): ponlo en `testIgnore`, en `playwright.config.ts`,
+y escribe al menos un recorrido tuyo que edite, publique y mire la vista previa.
+
 ### Los tests e2e de la landing, que tendrás que adaptar
 
 La suite e2e de este repositorio prueba la landing de ejemplo: que `/` se pinte sin errores, sus
