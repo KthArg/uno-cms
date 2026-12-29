@@ -1,6 +1,6 @@
 # 22 — Las copias se actualizan solas
 
-> Issue #350, ADR-1600. Cada cliente tiene su propia copia de este repositorio. Hasta aquí, llevarles
+> Issue #350, ADR-1700. Cada cliente tiene su propia copia de este repositorio. Hasta aquí, llevarles
 > un arreglo era mezclar a mano, una por una, y acordarse.
 
 ## 1. Qué se pide

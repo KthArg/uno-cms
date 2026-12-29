@@ -154,7 +154,7 @@ y solo lee la build; se acepta así.
 
 ### Lo que entra en `main` de uno-cms acaba en las copias que se actualizan solas
 
-Desde ADR-1600, una copia con la actualización encendida mezcla `main` de este repositorio cada día y
+Desde ADR-1700, una copia con la actualización encendida mezcla `main` de este repositorio cada día y
 lo despliega si pasa su CI. O sea que **quien pueda escribir en este `main` puede escribir en ellas**.
 Lo que hay en medio es la protección de rama de aquí y la CI de allí, que comprueba que funciona, no
 que sea bienintencionado.

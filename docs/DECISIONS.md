@@ -1793,7 +1793,7 @@ El código va **en el mismo envío** que la contraseña, no en un paso aparte: u
 
 **Qué lo revertiría.** Llaves físicas (WebAuthn). Con ellas, TOTP pasaría a ser la segunda opción y no la única.
 
-## ADR-1600 — Las copias traen lo nuevo ellas solas, y lo que pasa la CI se despliega sin visto bueno (resuelve #350)
+## ADR-1700 — Las copias traen lo nuevo ellas solas, y lo que pasa la CI se despliega sin visto bueno (resuelve #350)
 
 **Contexto.** Cada cliente despliega su copia de este repositorio. Llevarles un arreglo era mezclar a mano en cada una, y la que nadie miraba se quedaba atrás: al medirlo había una veintiún cambios por detrás, con arreglos de seguridad entre ellos.
 

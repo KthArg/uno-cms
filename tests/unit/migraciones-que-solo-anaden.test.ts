@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { REPO_ROOT } from '../support/module-boundary';
 
 /**
- * T-350-11: **las migraciones solo añaden** (spec 22 §4, ADR-1600).
+ * T-350-11: **las migraciones solo añaden** (spec 22 §4, ADR-1700).
  *
  * Las copias se actualizan sin que nadie mire, y la migración se aplica **antes** de construir. Si
  * la construcción falla después, el código viejo sigue sirviendo la web contra la base nueva: una

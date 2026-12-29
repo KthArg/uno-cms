@@ -2292,7 +2292,7 @@ issue [#10](https://github.com/KthArg/uno-cms/issues/10), ADR-1400 y la enmienda
 
 ## Las copias se actualizan solas (spec 22)
 
-Issue #350, ADR-1600.
+Issue #350, ADR-1700.
 
 ### Qué funciona
 

@@ -1,5 +1,5 @@
 /**
- * Trae lo nuevo de uno-cms a una copia, en un commit de mezcla (spec 22, ADR-1600).
+ * Trae lo nuevo de uno-cms a una copia, en un commit de mezcla (spec 22, ADR-1700).
  *
  * Lo ejecuta `.github/workflows/actualizar.yml` **en el repositorio de la copia**, y sirve igual a
  * mano. No empuja nada: deja el commit hecho y dice en qué estado quedó.

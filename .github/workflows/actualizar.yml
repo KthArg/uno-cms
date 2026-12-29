@@ -1,6 +1,6 @@
 name: actualizar
 
-# Trae lo nuevo de uno-cms a **esta copia**, lo prueba y, si pasa, lo despliega (spec 22, ADR-1600).
+# Trae lo nuevo de uno-cms a **esta copia**, lo prueba y, si pasa, lo despliega (spec 22, ADR-1700).
 #
 # Está apagado salvo que el repositorio tenga la variable `ACTUALIZACION_AUTOMATICA` a `si`. En
 # uno-cms no la tiene, y en una copia recién hecha tampoco. Un job que se salta no gasta minutos.

@@ -58,7 +58,7 @@ que sea una limitación conocida y no una función por construir.
 | Qué                                                                                       | Por qué se aplazó                                                                                                                                               |
 | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Los tests del producto dependen del modelo de ejemplo (#356)                              | Un test nuevo que lea `hero.title` pone en rojo la CI de una copia que no tiene `hero`, y para su actualización. No despliega nada malo, pero hay que ir a mano |
-| Un arreglo en la landing que choca con la copia no llega, y solo lo dice el commit (#350) | Es ADR-1600: mezclar media página de cada lado rompe más de lo que arregla. Si algún día uno de esos arreglos es de seguridad, hay que llevarlo a mano          |
+| Un arreglo en la landing que choca con la copia no llega, y solo lo dice el commit (#350) | Es ADR-1700: mezclar media página de cada lado rompe más de lo que arregla. Si algún día uno de esos arreglos es de seguridad, hay que llevarlo a mano          |
 | Nadie vigila la versión de una copia desde fuera (#350)                                   | Cada panel enseña la suya. Una lista de todas exigiría tener aquí qué copias hay, y este repositorio es público                                                 |
 
 ---

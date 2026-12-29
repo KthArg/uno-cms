@@ -3,7 +3,7 @@ import { haceCuanto } from './EstadoDelAviso';
 import { Icono } from './iconos';
 
 /**
- * Si este panel lleva lo último de UnoCMS (spec 22 §5, ADR-1600).
+ * Si este panel lleva lo último de UnoCMS (spec 22 §5, ADR-1700).
  *
  * `null` es «este despliegue no se actualiza solo», y entonces no se pinta nada: decirle a alguien
  * que hay una versión nueva que nadie le va a instalar es darle un problema sin salida.

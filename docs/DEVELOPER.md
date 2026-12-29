@@ -571,7 +571,7 @@ useEffect(() => {
 ## Que una copia se actualice sola
 
 Una copia de este repositorio puede traer lo nuevo de uno-cms cada día, probarlo con su propia CI y
-desplegarlo si pasa (spec 22, ADR-1600). Está apagado hasta que se enciende en cada una.
+desplegarlo si pasa (spec 22, ADR-1700). Está apagado hasta que se enciende en cada una.
 
 **1. Pon la copia al día a mano, la primera vez**, para que tenga `actualizar.yml`. En la copia, en
 una rama:
