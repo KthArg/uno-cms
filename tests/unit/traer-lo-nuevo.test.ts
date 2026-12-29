@@ -78,6 +78,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   rmSync(raiz, { recursive: true, force: true });
 });
 
@@ -117,6 +118,23 @@ describe('traer lo nuevo a una copia', () => {
     expect(git(copia, 'log', '-1', '--format=%an %ae %cn %ce')).toBe(
       'Dueña duena@example.com Dueña duena@example.com'
     );
+  });
+
+  it('T-350-1: funciona donde git no sabe quién eres, como en los servidores de GitHub', () => {
+    cambiar(copia, 'feat: mi web', { 'components/site/Hero.tsx': 'mi hero\n' });
+    cambiar(producto, 'fix: algo', { 'cms/nucleo.ts': 'dos\n' });
+
+    // Sin esto pasaría en cualquier máquina de trabajo, que tiene su nombre puesto: así se coló.
+    git(copia, 'config', '--unset', 'user.name');
+    git(copia, 'config', '--unset', 'user.email');
+    git(copia, 'config', 'user.useConfigOnly', 'true');
+    const vacio = join(raiz, 'sin-identidad');
+    writeFileSync(vacio, '');
+    vi.stubEnv('GIT_CONFIG_GLOBAL', vacio);
+    vi.stubEnv('GIT_CONFIG_NOSYSTEM', '1');
+
+    expect(traer().estado).toBe('listo');
+    expect(git(copia, 'log', '-1', '--format=%an %cn')).toBe('Dueña Dueña');
   });
 
   it('T-350-2: si choca un fichero de la copia, se queda entero el suyo y se dice', () => {

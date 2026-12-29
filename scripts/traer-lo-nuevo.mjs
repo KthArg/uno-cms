@@ -162,11 +162,31 @@ export function traerLoNuevo({
   );
   const deLaCopia = [];
 
+  /*
+   * El commit va a nombre de quien firmó el último de la copia que no sea de un bot. En el plan
+   * gratuito, Vercel no despliega un repositorio privado si quien firma no es del equipo.
+   */
+  const [nombre, correo] = (
+    lineas(git('log', '-200', '--first-parent', '--format=%an%x09%ae', 'HEAD')).find(
+      (l) => !l.includes('[bot]')
+    ) ?? 'uno-cms\tuno-cms@users.noreply.github.com'
+  ).split('\t');
+  const conFirma = {
+    ...process.env,
+    GIT_AUTHOR_NAME: nombre,
+    GIT_AUTHOR_EMAIL: correo,
+    GIT_COMMITTER_NAME: nombre,
+    GIT_COMMITTER_EMAIL: correo,
+  };
+
   if (hayNuevo) {
     // Sale con 1 si hay choques, que es lo que se mira a continuación.
     const mezcla = spawnSync('git', ['merge', '--no-commit', '--no-ff', punta], {
       cwd: raiz,
       encoding: 'utf8',
+      // También aquí, y no solo en el commit: git exige saber quién eres para empezar a mezclar, y
+      // en los servidores de GitHub no hay nadie configurado.
+      env: conFirma,
     });
     const chocan = lineas(
       git('diff', '--name-only', '--diff-filter=U', '-z').replaceAll('\0', '\n')
@@ -209,16 +229,6 @@ export function traerLoNuevo({
   git('add', '--', FICHERO_DE_VERSION);
   git('add', '--update');
 
-  /*
-   * El commit va a nombre de quien firmó el último de la copia que no sea de un bot. En el plan
-   * gratuito, Vercel no despliega un repositorio privado si quien firma no es del equipo.
-   */
-  const [nombre, correo] = (
-    lineas(git('log', '-200', '--first-parent', '--format=%an%x09%ae', 'HEAD')).find(
-      (l) => !l.includes('[bot]')
-    ) ?? 'uno-cms\tuno-cms@users.noreply.github.com'
-  ).split('\t');
-
   const mensaje = [
     cambios.length === 0
       ? 'chore: apunta la versión de uno-cms que lleva esta copia'
@@ -239,13 +249,7 @@ export function traerLoNuevo({
   execFileSync('git', ['commit', '--quiet', '--no-verify', '--cleanup=verbatim', '-F', '-'], {
     cwd: raiz,
     input: `${mensaje}\n`,
-    env: {
-      ...process.env,
-      GIT_AUTHOR_NAME: nombre,
-      GIT_AUTHOR_EMAIL: correo,
-      GIT_COMMITTER_NAME: nombre,
-      GIT_COMMITTER_EMAIL: correo,
-    },
+    env: conFirma,
   });
 
   return { estado: 'listo', punta, cambios, deLaCopia };
