@@ -73,6 +73,17 @@ describe('el selector de sitios', () => {
     ]);
   });
 
+  it('T-351-16: tampoco se repiten si la web ya usa ese número', () => {
+    expect(nombresDeLugares(['A', 'A (2)', 'A'])).toEqual(['A', 'A (2)', 'A (3)']);
+  });
+
+  it('T-351-16: si hay más sitios que botones, la cuenta es la de verdad', () => {
+    recibir(lugares(Array.from({ length: 20 }, () => 'x')));
+
+    expect(within(selector()!).getAllByRole('button')).toHaveLength(12);
+    expect(screen.getByText(/Sale en 20 sitios/)).toBeInTheDocument();
+  });
+
   it('T-351-16: los nombres los escribe la web: se recortan, y hay un tope', () => {
     const nombres = nombresDeLugares(Array.from({ length: 500 }, () => 'x'.repeat(5000)));
 

@@ -179,14 +179,18 @@ const TAMANOS: readonly { readonly valor: TamanoDePantalla; readonly nombre: str
  * iguales no dicen a dónde lleva cada uno.
  */
 export function nombresDeLugares(nombres: readonly string[]): string[] {
-  const vistos = new Map<string, number>();
+  const usados = new Set<string>();
 
   return nombres.slice(0, MAXIMO_DE_LUGARES).map((nombre, indice) => {
     const base = nombre.trim().slice(0, 40) || `Parte ${String(indice + 1)}`;
-    const veces = (vistos.get(base) ?? 0) + 1;
-    vistos.set(base, veces);
 
-    return veces === 1 ? base : `${base} (${String(veces)})`;
+    // Se busca uno libre en vez de contar repetidos: la propia web puede llamar «Reservas (2)» a
+    // otro sitio, y contando saldrían dos iguales.
+    let libre = base;
+    for (let n = 2; usados.has(libre); n += 1) libre = `${base} (${String(n)})`;
+    usados.add(libre);
+
+    return libre;
   });
 }
 
@@ -547,7 +551,7 @@ export function PreviewFrame({
           className="flex flex-wrap items-center gap-1 border-b border-linea bg-papel px-3 py-2"
         >
           <span className="mr-1 text-xs text-tinta-suave">
-            Sale en {nombres.length} sitios de tu página:
+            Sale en {lugares?.nombres.length} sitios de tu página:
           </span>
           {nombres.map((nombre, indice) => (
             <button
