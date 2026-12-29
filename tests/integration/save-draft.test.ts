@@ -254,6 +254,12 @@ describeIntegration('saveDraft', () => {
     const result = await saveDraft({ key: 'hero', data: { title: 12345 }, version: 0 });
 
     expect(result).toMatchObject({ ok: false, code: 'VALIDATION_FAILED' });
+
+    // T-353-2: «falta» y «trae otra cosa» son frases distintas, y para distinguirlas hay que
+    // pasarle a la traducción lo que se validó. Con cualquier otro valor diría que falta.
+    expect(result.ok === false && result.fields).toEqual([
+      { path: 'title', message: 'Revisa este campo.' },
+    ]);
     expect(result.ok === false && result.fields?.[0]?.path).toBe('title');
     // Y no se escribe: el borrador sigue vacío.
     expect(await leerHero()).toMatchObject({ version: 0 });

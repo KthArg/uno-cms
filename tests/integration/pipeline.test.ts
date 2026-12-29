@@ -335,6 +335,16 @@ describeIntegration('envoltorio de actions', () => {
     });
   });
 
+  it('un campo con otro tipo no se confunde con uno que falta', async () => {
+    const result = await escribir({ key: 42 } as unknown as { key: string });
+
+    // T-353-2: «falta» y «trae otra cosa» son frases distintas, y para distinguirlas hay que
+    // pasarle a la traducción lo que se validó. Con cualquier otro valor diría que falta.
+    expect(result.ok === false && result.fields).toEqual([
+      { path: 'key', message: 'Revisa este campo.' },
+    ]);
+  });
+
   it('un fallo devuelto por el handler no se convierte en INTERNAL', async () => {
     const conflicto = defineAction({
       name: 'test.conflicto',

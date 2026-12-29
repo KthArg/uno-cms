@@ -85,7 +85,7 @@ function checkAttrs(
   for (const name of Object.keys(attrs)) {
     if (!allowed.includes(name)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['attrs', name],
         message:
           `Atributo no permitido '${name}' en ${kind} '${typeName}'. ` +
@@ -101,12 +101,12 @@ export const allowedRichTextMarks: readonly string[] = Object.freeze(Object.keys
 const markSchema = z
   .object({
     type: z.string(),
-    attrs: z.record(z.unknown()).optional(),
+    attrs: z.record(z.string(), z.unknown()).optional(),
   })
   .superRefine((mark, ctx) => {
     if (!Object.hasOwn(ALLOWED_MARKS, mark.type)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: `Marca no permitida: '${mark.type}'. Permitidas: ${allowedRichTextMarks.join(', ')}.`,
       });
       return;
@@ -118,7 +118,7 @@ const markSchema = z
       const href = mark.attrs?.['href'];
       if (!isSafeLink(href)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['attrs', 'href'],
           message: 'El enlace usa un destino no permitido.',
         });
@@ -140,13 +140,13 @@ const nodeSchema: z.ZodType<NodeShape> = z.lazy(() =>
       type: z.string(),
       text: z.string().optional(),
       marks: z.array(markSchema).optional(),
-      attrs: z.record(z.unknown()).optional(),
+      attrs: z.record(z.string(), z.unknown()).optional(),
       content: z.array(nodeSchema).optional(),
     })
     .superRefine((node, ctx) => {
       if (!Object.hasOwn(ALLOWED_NODES, node.type)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           message: `Nodo no permitido: '${node.type}'. Permitidos: ${allowedRichTextNodes.join(', ')}.`,
         });
         return;
@@ -158,7 +158,7 @@ const nodeSchema: z.ZodType<NodeShape> = z.lazy(() =>
         const level = node.attrs?.['level'];
         if (typeof level !== 'number' || !ALLOWED_HEADING_LEVELS.has(level)) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: 'custom',
             path: ['attrs', 'level'],
             message: 'Solo se permiten encabezados de nivel 2 a 4.',
           });

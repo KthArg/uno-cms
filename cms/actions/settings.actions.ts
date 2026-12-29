@@ -25,13 +25,13 @@ export const updateSettings = defineAction({
   bucket: 'admin',
   input: z.object({
     key: z.enum(['site', 'seo']),
-    value: z.record(z.unknown()),
+    value: z.record(z.string(), z.unknown()),
   }),
   targetType: 'settings',
   targetId: (input) => input.key,
   handler: async (input, session) => {
     const parsed = SETTINGS_SCHEMAS[input.key].safeParse(input.value);
-    if (!parsed.success) return failFields(fieldsFromZod(parsed.error));
+    if (!parsed.success) return failFields(fieldsFromZod(parsed.error, input.value));
 
     const valor = parsed.data as Record<string, unknown>;
 
