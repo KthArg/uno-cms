@@ -84,7 +84,7 @@ La landing pública lee **solo** contenido `published` con `unstable_cache`/`fet
 | Lenguaje | TypeScript estricto (`strict: true`, `noUncheckedIndexedAccess`) | |
 | BD | Postgres (Neon) + Drizzle ORM + drizzle-kit | Migraciones commiteadas |
 | Auth | Auth.js v5 credentials + @node-rs/argon2 | |
-| Validación | Zod v3 (fuente única: generado desde `cms.config.ts`) | |
+| Validación | Zod v4 (fuente única: generado desde `cms.config.ts`) | |
 | Media | @vercel/blob | |
 | Rich text | Tiptap (editor) → JSON ProseMirror en BD → render con sanitización | `rehype-sanitize` sobre el HTML derivado |
 | UI admin | Tailwind CSS 4 + Radix primitives (sin lib pesada) | |
@@ -92,6 +92,9 @@ La landing pública lee **solo** contenido `published` con `unstable_cache`/`fet
 | Tests | Vitest (unit/integration) + Playwright (e2e) | |
 | CI | GitHub Actions | lint, typecheck, test, build |
 | Calidad | ESLint (config next + security), Prettier, Husky + lint-staged | |
+
+> **Enmienda — ADR-1600 (issue #353).** La fila de validación decía «Zod v3». Pasa a la 4 porque la
+> 3 tiene un aviso alto sin parche en su serie y §11 exige cero.
 
 ---
 

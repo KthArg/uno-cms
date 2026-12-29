@@ -50,7 +50,7 @@ const imageValueSchema = z.object({
  * El esquema del **tipo** del campo, sin considerar presencia. Es lo que comparten el laxo y
  * el estricto: guardar un borrador con un número donde va un texto tampoco vale.
  */
-function typeSchema(field: AnyField): z.ZodTypeAny {
+function typeSchema(field: AnyField): z.ZodType {
   switch (field.kind) {
     case 'text': {
       let schema = z.string();
@@ -128,7 +128,7 @@ function isFilled(field: AnyField, value: unknown): boolean {
   }
 }
 
-function fieldSchema(field: AnyField, mode: SchemaMode): z.ZodTypeAny {
+function fieldSchema(field: AnyField, mode: SchemaMode): z.ZodType {
   const base = typeSchema(field);
 
   // Un campo requerido en modo estricto no admite ausencia, así que no se le pone ni
@@ -148,7 +148,11 @@ function fieldSchema(field: AnyField, mode: SchemaMode): z.ZodTypeAny {
 
   // El default se aplica en los demás casos: es lo que hace que un campo con `default` esté
   // siempre presente en la salida, que es lo que promete el tipo inferido.
-  return field.hasDefault ? base.default(field.defaultValue) : base.optional();
+  //
+  // `prefault` y no `default`: desde zod 4, `default` devuelve el valor de la configuración **sin
+  // validarlo** y compartiendo sus objetos por dentro, así que dos borradores nuevos tendrían el
+  // mismo richtext en memoria. `prefault` lo pasa por el esquema, que lo comprueba y lo copia.
+  return field.hasDefault ? base.prefault(field.defaultValue) : base.optional();
 }
 
 /**
@@ -160,8 +164,8 @@ function fieldSchema(field: AnyField, mode: SchemaMode): z.ZodTypeAny {
 export function buildObjectSchema(
   schema: ObjectSchema,
   mode: SchemaMode
-): z.ZodObject<Record<string, z.ZodTypeAny>, 'strict'> {
-  const shape: Record<string, z.ZodTypeAny> = {};
+): z.ZodObject<Record<string, z.ZodType>, z.core.$strict> {
+  const shape: Record<string, z.ZodType> = {};
 
   for (const [name, field] of Object.entries(schema.fields)) {
     shape[name] = fieldSchema(field, mode);

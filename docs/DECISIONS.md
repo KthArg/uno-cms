@@ -1793,20 +1793,19 @@ El código va **en el mismo envío** que la contraseña, no en un paso aparte: u
 
 **Qué lo revertiría.** Llaves físicas (WebAuthn). Con ellas, TOTP pasaría a ser la segunda opción y no la única.
 
-## ADR-1500 — La vista previa sigue lo que se edita, y la web dice dónde sale cada cosa (resuelve #351)
+## ADR-1600 — Zod pasa a la 4, y la traducción de sus errores recibe el valor validado (resuelve #353)
 
-**Contexto.** SPEC §6.1 paso 5 pide desplazarse a la sección editada. Solo lo hacía la landing de este repositorio, una vez y al cargar; el cliente de una web de fuera (ADR-701) no lo hacía. Y nada contemplaba que un mismo dato saliera en varios sitios de la página.
+**Contexto.** SPEC §2 fijaba «Zod v3». GHSA-mrhx-c7xc-m3w5 (alto: agotar la memoria validando colecciones con tope) afecta a toda la serie 3 y solo se corrige en la 4.6.6, y §11 exige `pnpm audit` sin avisos altos. No es un aviso lejano: `reorderItems` valida una lista con tope y es una action que se puede llamar a mano.
 
-**Decisión.** La web marca los sitios con `data-cms-key`, que ahora se puede repetir y admite varias claves. El iframe los busca, va al primero, se mantiene ahí al escribir, y se los cuenta al panel (`cms:places`), que ofrece un selector cuando hay más de uno (`cms:go-to`). `cms:places` sustituye a `cms:section-visible`, que se mandaba y nadie escuchaba.
+La 4 cambia los nombres de los códigos de error, y los mensajes que lee quien edita salen de traducir esos códigos. Una traducción vieja no falla: cae en el respaldo genérico.
 
-Los sitios se descubren **en la página**, no se declaran en `cms.config.ts`: una lista aparte se desincronizaría en cuanto alguien moviera una sección, y ninguna de las dos partes lo notaría.
+**Decisión.**
 
-**A cambio de qué.**
+1. `zod` 4, y SPEC §2 enmendada.
+2. `fieldsFromZod(error, recibido)` pide **el valor que se validó**, y es obligatorio. Zod 4 ya no dice en el error si el campo faltaba o traía otro tipo, y son dos frases distintas. La alternativa, `reportInput`, mete lo recibido en cada error, y `cms/core/content.ts` escribe esos errores en el registro.
+3. Los valores por defecto usan `prefault` y no `default`. En la 4, `default` devuelve el valor sin validarlo y compartiendo sus objetos internos con la configuración; `prefault` hace lo que hacía `default` en la 3.
+4. Los mensajes, uno por tipo de fallo, están fijados en `tests/unit/mensajes-de-campo.test.ts`. Se escribió y pasó con la 3 antes de subir.
 
-- El cliente remoto deja de limitarse a entregar contenido: mueve el desplazamiento de una web que no es nuestra. Solo al abrir, al escribir sin nada a la vista, al cambiar de tamaño o cuando se pide desde el panel.
-- La lógica está escrita dos veces, porque el cliente remoto es una cadena que no puede importar nada. Los mismos casos corren contra las dos.
-- Si algo solo sale en otra página de la web, no se puede enseñar. Está en `PENDIENTES.md`.
+**A cambio de qué.** `fieldsFromZod` se exporta, así que un fork que la llame en sus propias actions tiene que pasarle el segundo argumento; se lo dice el compilador. Y la 4 es más estricta en tres sitios: un identificador tiene que ser un UUID bien formado (los nuestros los genera Postgres y lo son), `Infinity` deja de ser un número válido y un entero no puede pasar de 2^53 − 1.
 
-**Qué lo revertiría.** Que el cliente remoto pasara a construirse con un empaquetador: entonces la lógica se escribiría una vez.
-
-**Enmienda.** SPEC §6.1 paso 5, spec 05 §3.4 y spec 08 §4.6.
+**Qué lo revertiría.** Nada previsible: la serie 3 no tiene versión corregida.
