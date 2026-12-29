@@ -2287,3 +2287,18 @@ issue [#10](https://github.com/KthArg/uno-cms/issues/10), ADR-1400 y la enmienda
 - **La primera comprobación de dirección del e2e era demasiado estricta.** Tras entrar, Next sirve
   la pantalla de alta con la barra aún en `/admin`: la redirección ocurre dentro de la navegación
   de la action. Lo que importa —que no se pinte el panel— se comprueba por contenido.
+
+---
+
+## Los tests no dependen de la web de cada copia (spec 23)
+
+Issue #356. Los tests de `unit`, `ui` e `integration` usan el modelo de `tests/ejemplo/`, y los e2e
+que dependen del de fábrica están en una lista que una copia puede dejar fuera de una vez.
+
+**Verificado:** se cambió `cms.config.ts` por otro sin ninguna clave del de ejemplo, se borró la
+landing de fábrica y pasaron las tres suites (1214 y 382) y el `typecheck`. Con `collections: {}` no
+compila, y eso ya pasaba antes (#359).
+
+**Lo que enseñó:** la guarda que impide meter iconos en la landing (T-215-4) tenía los nombres de los
+ficheros escritos y daba por bueno el que no existía. En una copia con otras secciones pasaba sin
+mirar ninguna. Ahora recorre los directorios.

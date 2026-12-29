@@ -109,3 +109,10 @@ test('la ruta pública no exige sesión', async ({ request }) => {
 
   expect(response.status()).toBe(200);
 });
+
+test('los ajustes llevan la misma cabecera de caché que el contenido', async ({ request }) => {
+  const settings = await request.get('/api/settings');
+  const contenido = await request.get('/api/content/hero');
+
+  expect(settings.headers()['cache-control']).toBe(contenido.headers()['cache-control']);
+});

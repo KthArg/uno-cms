@@ -53,6 +53,14 @@ que sea una limitación conocida y no una función por construir.
 
 ---
 
+### Al montar una web nueva
+
+| Qué                                                  | Por qué se aplazó                                                                  |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Un `cms.config.ts` sin colecciones no compila (#359) | Salió probando #356 y no tiene que ver con él. Se esquiva declarando una colección |
+
+---
+
 ### En el aviso al publicar (la fase actual, spec 16)
 
 | Qué                                                                               | Por qué se aplazó                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Issue                                                |
