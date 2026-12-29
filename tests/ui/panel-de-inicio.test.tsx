@@ -56,6 +56,7 @@ function montarInicio(extra: Partial<Parameters<typeof PanelDeInicio>[0]> = {}) 
       // Por omisión, la fase del aviso apagada: es lo que tiene la inmensa mayoría de
       // despliegues, así que es el estado que estos casos deben dar por defecto.
       ultimoAviso={null}
+      version={null}
       ahora={AHORA}
       publicarTodo={<button type="button">Publicar todo</button>}
       {...extra}

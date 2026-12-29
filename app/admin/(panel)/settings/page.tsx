@@ -2,6 +2,7 @@ import { updateSettings } from '@/cms/actions';
 import type { ActionFieldError } from '@/cms/actions/pipeline';
 import { soloAdmin } from '@/cms/auth/panel';
 import { readSettings } from '@/cms/core/settings';
+import { estadoDeLaVersion } from '@/cms/core/version';
 import { SettingsScreen } from '@/cms/ui/SettingsScreen';
 
 /**
@@ -17,6 +18,7 @@ export default async function PantallaDeAjustes() {
 
   const site = await readSettings('site');
   const seo = await readSettings('seo');
+  const version = await estadoDeLaVersion();
 
   async function guardar(
     clave: 'site' | 'seo',
@@ -54,6 +56,8 @@ export default async function PantallaDeAjustes() {
           : {}),
         ...(typeof seo['ogImageUrl'] === 'string' ? { ogImageUrl: seo['ogImageUrl'] } : {}),
       }}
+      version={version}
+      ahora={Date.now()}
       onGuardar={guardar}
     />
   );

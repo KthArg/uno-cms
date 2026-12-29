@@ -24,7 +24,9 @@
  * ## Lo que el cliente NO hace, y es deliberado
  *
  * No repinta la web de nadie. Entrega el contenido y avisa cuando cambia; qué hacer con eso lo
- * decide esa web. Cualquier otra cosa sería adivinar su arquitectura — y una vista previa que
+ * decide esa web. Lo único que toca es **el desplazamiento**, para enseñar lo que se edita
+ * (spec 21), y es el gemelo de `lugares.ts`: `tests/ui/lugares.test.tsx` corre los mismos casos
+ * contra los dos. Cualquier otra cosa sería adivinar su arquitectura — y una vista previa que
  * adivina mal es peor que no tenerla.
  */
 
@@ -50,6 +52,8 @@ export const FUENTE_DEL_CLIENTE_REMOTO = `/**
 var TIPO_CAMBIO = 'cms:update';
 var TIPO_TOKEN = 'cms:token';
 var TIPO_LISTO = 'cms:ready';
+var TIPO_LUGARES = 'cms:places';
+var TIPO_IR_A = 'cms:go-to';
 
 /**
  * Aplica un cambio sobre el contenido, devolviendo uno nuevo.
@@ -76,6 +80,198 @@ function aplicar(contenido, objetivo, datos) {
   return uno;
 }
 
+/** Los sitios de la pagina donde sale lo que se edita: los que llevan su clave y se pintan. */
+function buscarLugares(objetivo) {
+  var clave = objetivo.coleccion !== undefined ? objetivo.coleccion : objetivo.key.split('.')[0];
+  var lugares = [];
+
+  document.querySelectorAll('[data-cms-key]').forEach(function (nodo) {
+    if (nodo.getAttribute('data-cms-key').split(/\\s+/).indexOf(clave) === -1) return;
+    // Lo que no se pinta no es un sitio al que ir.
+    if (nodo.getClientRects().length === 0) return;
+    // Vienen en orden de documento: el que lo contenga solo puede ser el ultimo.
+    var ultimo = lugares[lugares.length - 1];
+    if (ultimo !== undefined && ultimo.contains(nodo)) return;
+    lugares.push(nodo);
+  });
+
+  return lugares;
+}
+
+/** El elemento de la lista que se edita, si la web lo marca; si no, la seccion entera. */
+function destinoDentroDe(lugar, objetivo) {
+  if (objetivo.indice === undefined) return lugar;
+
+  var marcados = lugar.querySelectorAll('[data-cms-item="' + objetivo.indice + '"]');
+  for (var i = 0; i < marcados.length; i += 1) {
+    // De este lugar, y no de otra lista metida dentro.
+    if (
+      marcados[i].closest('[data-cms-key]') === lugar &&
+      marcados[i].getClientRects().length > 0
+    ) {
+      return marcados[i];
+    }
+  }
+
+  return lugar;
+}
+
+function nombreDe(lugar) {
+  var nombre = lugar.getAttribute('data-cms-name');
+  if (nombre === null) nombre = lugar.getAttribute('aria-label');
+  if (nombre === null) {
+    var titulo = lugar.querySelector('h1, h2, h3, h4, h5, h6');
+    nombre = titulo === null ? '' : titulo.textContent;
+  }
+  return nombre.replace(/\\s+/g, ' ').trim().slice(0, 40);
+}
+
+function seVe(nodo) {
+  var caja = nodo.getBoundingClientRect();
+  return caja.bottom > 0 && caja.top < window.innerHeight;
+}
+
+/** Cuanto falta: centrado si cabe, y si no, desde donde empieza. */
+function distancia(nodo, arriba, alto) {
+  var caja = nodo.getBoundingClientRect();
+  if (caja.height < alto) return caja.top - arriba - (alto - caja.height) / 2;
+  return caja.top - arriba - (parseFloat(getComputedStyle(nodo).scrollMarginTop) || 0);
+}
+
+/** Se desplaza solo dentro de esta ventana: 'scrollIntoView' puede mover tambien la de fuera. */
+function llevarA(nodo) {
+  var caja = nodo.parentElement;
+  while (caja !== null && caja !== document.documentElement) {
+    if (
+      caja.scrollHeight > caja.clientHeight &&
+      /auto|scroll/.test(getComputedStyle(caja).overflowY)
+    ) {
+      caja.scrollTop += distancia(nodo, caja.getBoundingClientRect().top, caja.clientHeight);
+    }
+    caja = caja.parentElement;
+  }
+
+  window.scrollBy({ top: distancia(nodo, 0, window.innerHeight), behavior: 'instant' });
+}
+
+/**
+ * Mantiene a la vista lo que se esta editando.
+ *
+ * Se mueve al encontrar el primer lugar, al escribir si no se ve ninguno, y cuando el panel lo
+ * pide. Nunca mientras alguien se desplaza a mano sin escribir.
+ */
+function seguirLugares(objetivo, avisar) {
+  var actual = 0;
+  var ubicado = false;
+  var tocado = false;
+  var volver = false;
+  var ultimoAviso = '';
+  var temporizador = null;
+  var gestos = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+
+  function anunciar(lugares) {
+    var nombres = lugares.map(nombreDe);
+    var aviso = JSON.stringify([nombres, actual]);
+    if (aviso === ultimoAviso) return;
+    ultimoAviso = aviso;
+    avisar(nombres, actual);
+  }
+
+  function revisar() {
+    temporizador = null;
+    var hayQueVolver = volver;
+    volver = false;
+
+    var lugares = buscarLugares(objetivo);
+    actual = Math.max(0, Math.min(actual, lugares.length - 1));
+
+    if (lugares.length > 0) {
+      var destino = destinoDentroDe(lugares[actual], objetivo);
+      var aLaVista = lugares.findIndex(function (otro) {
+        return seVe(destinoDentroDe(otro, objetivo));
+      });
+
+      if (!ubicado || (hayQueVolver && aLaVista === -1)) {
+        ubicado = true;
+        llevarA(destino);
+      } else if (aLaVista !== -1 && !seVe(destino)) {
+        actual = aLaVista;
+      }
+    }
+
+    anunciar(lugares);
+  }
+
+  // Un solo repaso por rafaga: una web con animaciones cambia el DOM sin parar.
+  function programar(conVuelta) {
+    volver = volver || conVuelta;
+    if (temporizador === null) temporizador = setTimeout(revisar, 100);
+  }
+
+  function alDesplazarse() {
+    programar(false);
+  }
+  function alCambiarDeTamano() {
+    programar(true);
+  }
+  function alTocar() {
+    tocado = true;
+  }
+
+  // La seccion puede aparecer mucho despues de cargar: la web se pinta cuando quiere.
+  var cambios = new MutationObserver(function () {
+    programar(false);
+  });
+  cambios.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['data-cms-key', 'data-cms-name', 'data-cms-item'],
+  });
+
+  // Y moverse mientras cargan las imagenes de mas arriba. Solo hasta que quien mira la toque.
+  var crecimiento = null;
+  if (typeof ResizeObserver !== 'undefined') {
+    crecimiento = new ResizeObserver(function () {
+      programar(!tocado);
+    });
+    crecimiento.observe(document.body);
+  }
+
+  document.addEventListener('scroll', alDesplazarse, { capture: true, passive: true });
+  window.addEventListener('resize', alCambiarDeTamano);
+  gestos.forEach(function (gesto) {
+    window.addEventListener(gesto, alTocar, { passive: true });
+  });
+
+  programar(false);
+
+  return {
+    alEscribir: function () {
+      programar(true);
+    },
+    irA: function (indice) {
+      var lugares = buscarLugares(objetivo);
+      if (lugares[indice] === undefined) return;
+
+      actual = indice;
+      ubicado = true;
+      llevarA(destinoDentroDe(lugares[indice], objetivo));
+      anunciar(lugares);
+    },
+    parar: function () {
+      if (temporizador !== null) clearTimeout(temporizador);
+      cambios.disconnect();
+      if (crecimiento !== null) crecimiento.disconnect();
+      document.removeEventListener('scroll', alDesplazarse, { capture: true });
+      window.removeEventListener('resize', alCambiarDeTamano);
+      gestos.forEach(function (gesto) {
+        window.removeEventListener(gesto, alTocar);
+      });
+    },
+  };
+}
+
 export function crearCliente(origenDelCms) {
   return function conectarCon(alCambiar, opciones) {
     var ajustes = opciones || {};
@@ -89,6 +285,8 @@ export function crearCliente(origenDelCms) {
     var promesa = Promise.resolve();
     // El ultimo cambio que llego mientras todavia se pedian los borradores. Ver 'procesar'.
     var enEspera = null;
+    // Quien mantiene a la vista lo que se edita. No existe hasta saber que se edita.
+    var seguidor = null;
 
     function pedirContenido() {
       if (token === null || token === '') {
@@ -116,6 +314,12 @@ export function crearCliente(origenDelCms) {
 
           contenido = cuerpo.contenido;
           objetivo = cuerpo.objetivo;
+          seguidor = seguirLugares(objetivo, function (nombres, actual) {
+            window.parent.postMessage(
+              { type: TIPO_LUGARES, nombres: nombres, actual: actual },
+              origenDelCms
+            );
+          });
 
           // Si mientras llegaba esto el panel mando un cambio, se aplica ahora en vez de
           // perderse. Ver 'procesar'.
@@ -149,6 +353,7 @@ export function crearCliente(origenDelCms) {
       ultimoSeq = datos.seq;
       contenido = aplicar(contenido, objetivo, datos.data);
       alCambiar(contenido);
+      seguidor.alEscribir();
       return true;
     }
 
@@ -178,7 +383,13 @@ export function crearCliente(origenDelCms) {
         return;
       }
 
-      // 3. Un cambio en vivo.
+      // 3. El selector del panel pide otro de los sitios donde sale esto.
+      if (datos.type === TIPO_IR_A) {
+        if (seguidor !== null && typeof datos.indice === 'number') seguidor.irA(datos.indice);
+        return;
+      }
+
+      // 4. Un cambio en vivo.
       if (datos.type !== TIPO_CAMBIO) return;
 
       // Todavia no han llegado los borradores. El aviso de 'listo' sale ANTES de pedirlos —si
@@ -212,6 +423,7 @@ export function crearCliente(origenDelCms) {
     return function desconectar() {
       vivo = false;
       window.removeEventListener('message', alRecibir);
+      if (seguidor !== null) seguidor.parar();
       return promesa;
     };
   };

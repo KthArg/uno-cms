@@ -1810,6 +1810,45 @@ La 4 cambia los nombres de los códigos de error, y los mensajes que lee quien e
 
 **Qué lo revertiría.** Nada previsible: la serie 3 no tiene versión corregida.
 
+## ADR-1500 — La vista previa sigue lo que se edita, y la web dice dónde sale cada cosa (resuelve #351)
+
+**Contexto.** SPEC §6.1 paso 5 pide desplazarse a la sección editada. Solo lo hacía la landing de este repositorio, una vez y al cargar; el cliente de una web de fuera (ADR-701) no lo hacía. Y nada contemplaba que un mismo dato saliera en varios sitios de la página.
+
+**Decisión.** La web marca los sitios con `data-cms-key`, que ahora se puede repetir y admite varias claves. El iframe los busca, va al primero, se mantiene ahí al escribir, y se los cuenta al panel (`cms:places`), que ofrece un selector cuando hay más de uno (`cms:go-to`). `cms:places` sustituye a `cms:section-visible`, que se mandaba y nadie escuchaba.
+
+Los sitios se descubren **en la página**, no se declaran en `cms.config.ts`: una lista aparte se desincronizaría en cuanto alguien moviera una sección, y ninguna de las dos partes lo notaría.
+
+**A cambio de qué.**
+
+- El cliente remoto deja de limitarse a entregar contenido: mueve el desplazamiento de una web que no es nuestra. Solo al abrir, al escribir sin nada a la vista, al cambiar de tamaño o cuando se pide desde el panel.
+- La lógica está escrita dos veces, porque el cliente remoto es una cadena que no puede importar nada. Los mismos casos corren contra las dos.
+- Si algo solo sale en otra página de la web, no se puede enseñar. Está en `PENDIENTES.md`.
+
+**Qué lo revertiría.** Que el cliente remoto pasara a construirse con un empaquetador: entonces la lógica se escribiría una vez.
+
+**Enmienda.** SPEC §6.1 paso 5, spec 05 §3.4 y spec 08 §4.6.
+
+## ADR-1700 — Las copias traen lo nuevo ellas solas, y lo que pasa la CI se despliega sin visto bueno (resuelve #350)
+
+**Contexto.** Cada cliente despliega su copia de este repositorio. Llevarles un arreglo era mezclar a mano en cada una, y la que nadie miraba se quedaba atrás: al medirlo había una veintiún cambios por detrás, con arreglos de seguridad entre ellos.
+
+**Decisión.** El dueño del producto decidió que **lo que pase todas las pruebas se despliegue solo**. Cada copia mira una vez al día, mezcla en una rama, lanza su propia CI y, si sale en verde, `main` avanza a ese mismo commit (spec 22).
+
+1. **Tira la copia, no empuja uno-cms.** Este repositorio es público: empujar exigiría tener aquí la lista de clientes y una credencial que escribe en todos.
+2. **Clave de despliegue, no `GITHUB_TOKEN` ni un token personal.** Lo que empuja `GITHUB_TOKEN` no lanza la CI y no puede tocar workflows. Un token personal vale para todos los repositorios y caduca. La clave vale para uno y no caduca.
+3. **Un choque en la landing, el modelo o los tests lo gana la copia, con el fichero entero.** En el resto —`cms/` sobre todo— se para y avisa. Quedarse ahí con lo de la copia perdería en silencio el arreglo que se venía a traer.
+4. **El panel avisa por el tiempo que lleva algo sin entrar, no por el motivo.** Así cubre también que GitHub no arranque los jobs, que pasó en octubre de 2026 por un problema de pago y no dejó rastro en ningún sitio que se mirara.
+
+**A cambio de qué.**
+
+- **Un fallo que la CI no vea llega a todas las copias en un día.** La CI es ahora lo único que hay entre `main` de uno-cms y las webs de los clientes, y quien pueda escribir en ese `main` puede escribir en ellas.
+- Un arreglo en un fichero de la landing que choque **no llega**. Queda dicho en el commit de la mezcla y en ningún sitio más.
+- Las migraciones solo pueden añadir; quitar algo cuesta dos entregas.
+- Un aviso de seguridad nuevo en una dependencia pone la CI en rojo y para también las actualizaciones, hasta que uno-cms lo arregle.
+- En repositorios privados gasta minutos de Actions: uno al día, y dos CI enteras por cada actualización que entra.
+
+**Qué lo revertiría.** Publicar `cms/` como paquete (SPEC §10.8): entonces actualizar sería subir una versión, y sobraría toda la mezcla.
+
 ## ADR-1800 — La fuente del panel va en el repositorio, no se descarga al construir (resuelve #354)
 
 **Contexto.** `next/font/google` pide la fuente a Google en cada construcción. Una respuesta rara tumbó un job de CI y un despliegue de Vercel. En una copia que se actualiza sola, ese despliegue no lo reintenta nadie.

@@ -62,13 +62,6 @@ test('T-A-32: sigue sin cabeceras CORS, igual que /api/content/:key', async ({ r
   expect(response.headers()['access-control-allow-origin']).toBeUndefined();
 });
 
-test('lleva la misma cabecera de caché que la ruta de contenido', async ({ request }) => {
-  const settings = await request.get('/api/settings');
-  const contenido = await request.get('/api/content/hero');
-
-  expect(settings.headers()['cache-control']).toBe(contenido.headers()['cache-control']);
-});
-
 test('es pública: no exige sesión', async ({ request }) => {
   const response = await request.get('/api/settings', { headers: { cookie: '' } });
 

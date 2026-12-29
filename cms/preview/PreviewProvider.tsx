@@ -2,7 +2,13 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ContentContext, type ContenidoPorClave } from './ContentContext';
-import { esMasReciente, esMensajeDeCambio, type MensajeDelIframe } from './protocolo';
+import { seguirLugares, type SeguidorDeLugares } from './lugares';
+import {
+  esMasReciente,
+  esMensajeDeCambio,
+  esMensajeDeIrA,
+  type MensajeDelIframe,
+} from './protocolo';
 
 /**
  * El proveedor de la vista previa (SPEC §6.1, pasos 2–5).
@@ -44,16 +50,25 @@ export function PreviewProvider({ initial, objetivo, children }: PreviewProvider
   // había cuando se registró.
   const ultimoSeq = useRef(-1);
 
+  const { key, coleccion, indice } = objetivo;
+
   useEffect(() => {
+    let seguidor: SeguidorDeLugares | null = null;
+
     function alRecibir(evento: MessageEvent): void {
       // 1. Quién habla.
       if (evento.origin !== window.location.origin) return;
+
+      if (esMensajeDeIrA(evento.data)) {
+        seguidor?.irA(evento.data.indice);
+        return;
+      }
 
       // 2. Si lo que dice tiene sentido.
       if (!esMensajeDeCambio(evento.data)) return;
 
       // 3. Si habla de lo que este iframe puede enseñar (ADR-501).
-      if (evento.data.key !== objetivo.key) return;
+      if (evento.data.key !== key) return;
 
       // 4. Si no es un mensaje que se cruzó con otro más nuevo.
       if (!esMasReciente(evento.data.seq, ultimoSeq.current)) return;
@@ -64,8 +79,8 @@ export function PreviewProvider({ initial, objetivo, children }: PreviewProvider
       setContenido((previo) => {
         // Un elemento de colección se sustituye **en su sitio**: la lista tiene que conservar el
         // orden y el resto de elementos como están.
-        if (objetivo.coleccion !== undefined && objetivo.indice !== undefined) {
-          const lista = previo[objetivo.coleccion];
+        if (coleccion !== undefined && indice !== undefined) {
+          const lista = previo[coleccion];
           if (!Array.isArray(lista)) return previo;
 
           /*
@@ -81,15 +96,17 @@ export function PreviewProvider({ initial, objetivo, children }: PreviewProvider
            * no corresponde, la vista previa se quedará quieta en vez de inventarse un elemento.
            * Quedarse quieta se nota y se puede contar; duplicar en silencio no.
            */
-          if (objetivo.indice < 0 || objetivo.indice >= lista.length) return previo;
+          if (indice < 0 || indice >= lista.length) return previo;
 
           const siguiente = [...lista];
-          siguiente[objetivo.indice] = data;
-          return { ...previo, [objetivo.coleccion]: siguiente };
+          siguiente[indice] = data;
+          return { ...previo, [coleccion]: siguiente };
         }
 
-        return { ...previo, [objetivo.key]: data };
+        return { ...previo, [key]: data };
       });
+
+      seguidor?.alEscribir();
     }
 
     window.addEventListener('message', alRecibir);
@@ -100,31 +117,20 @@ export function PreviewProvider({ initial, objetivo, children }: PreviewProvider
     const listo: MensajeDelIframe = { type: 'cms:ready' };
     window.parent.postMessage(listo, window.location.origin);
 
-    // Y se va a la sección que se está editando. En una landing larga, abrir la vista previa
-    // por arriba obliga a buscar a mano lo que uno acaba de escribir — y a hacerlo otra vez
-    // cada vez que se recarga el iframe.
-    //
-    // La sección se localiza por `data-cms-key`, que es para lo que §6.1 pide que cada una lo
-    // exponga. Para un elemento de colección se busca su lista: el elemento suelto no lleva
-    // marca propia.
-    const claveVisible = objetivo.coleccion ?? objetivo.key;
-    const seccion = document.querySelector(`[data-cms-key="${CSS.escape(claveVisible)}"]`);
-
-    if (seccion !== null) {
-      // `instant` y no `smooth`: esto ocurre al cargar, y una animación al abrir se lee como
-      // que la página se está moviendo sola.
-      seccion.scrollIntoView({ behavior: 'instant', block: 'start' });
-
-      const visible: MensajeDelIframe = { type: 'cms:section-visible', key: claveVisible };
-      window.parent.postMessage(visible, window.location.origin);
-    }
+    // Y se va a lo que se está editando, y se sigue ahí (spec 21). Después de `cms:ready`, que es
+    // lo que hace que el panel olvide los lugares de la carga anterior.
+    seguidor = seguirLugares({ key, coleccion, indice }, (nombres, actual) => {
+      const lugares: MensajeDelIframe = { type: 'cms:places', nombres, actual };
+      window.parent.postMessage(lugares, window.location.origin);
+    });
 
     return () => {
       window.removeEventListener('message', alRecibir);
+      seguidor?.parar();
     };
-    // `objetivo` viene del servidor y no cambia mientras el iframe vive; se listan sus campos
+    // El objetivo viene del servidor y no cambia mientras el iframe vive; se listan sus campos
     // en vez del objeto para no volver a registrar el oyente si llega otra referencia igual.
-  }, [objetivo.key, objetivo.coleccion, objetivo.indice]);
+  }, [key, coleccion, indice]);
 
   return <ContentContext.Provider value={contenido}>{children}</ContentContext.Provider>;
 }

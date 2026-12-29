@@ -455,7 +455,7 @@ Todas las actions comparten un pipeline obligatorio, en este orden:
 2. `/preview/page.tsx` (server) valida el token; si es válido, carga **drafts** de todo el contenido y monta la landing envuelta en `<PreviewProvider initial={drafts}>`. Token inválido/expirado → 404 sin detalle.
 3. En cada cambio del formulario, `PreviewFrame` envía `{ type: 'cms:update', key, data, seq }` con `iframe.contentWindow.postMessage(msg, window.location.origin)` — **origin explícito, nunca `*`**, con throttle de 150 ms y descarte de mensajes fuera de orden (`seq`).
 4. El `PreviewProvider` escucha `message`, **verifica `event.origin === location.origin` y valida el payload con el schema laxo** antes de aplicar el override en estado React. Los componentes se re-renderizan al instante. Nada toca la red ni la BD.
-5. Mensajes inversos (`cms:ready`, `cms:section-visible`) permiten al panel saber que el iframe cargó y auto-scrollear a la sección editada (cada sección de la landing expone `data-cms-key`).
+5. Mensajes inversos (`cms:ready`, `cms:places`) permiten al panel saber que el iframe cargó y en qué sitios de la página sale lo que se edita (cada sección de la landing expone `data-cms-key`). La vista previa se desplaza a ese sitio y, si hay varios, el panel ofrece ir de uno a otro con `cms:go-to` (enmendado por ADR-1500).
 
 ### 6.2 Seguridad de la preview
 
