@@ -47,6 +47,12 @@ describe('T-350-9 — apagado por defecto y con la clave encerrada', () => {
     expect(usos.filter((u) => !/@[0-9a-f]{40}$/.test(u!))).toEqual([]);
   });
 
+  it('parte siempre de la rama principal, aunque se lance a mano desde otra', () => {
+    const baja = pasos(TRAER).find((p) => p.includes('actions/checkout@'));
+
+    expect(baja).toContain('ref: ${{ github.event.repository.default_branch || github.ref_name }}');
+  });
+
   it('solo se fuerza la rama de trabajo, nunca la principal', () => {
     const empujes = FUENTE.split('\n').filter((l) => /^\s*git push/.test(l));
 
