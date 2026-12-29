@@ -68,6 +68,18 @@ describeIntegration('ajustes y vista previa', () => {
     expect(revalidateTag).not.toHaveBeenCalled();
   });
 
+  it('un ajuste con otro tipo no se confunde con uno que falta', async () => {
+    await crearUsuario('admin');
+
+    const result = await updateSettings({ key: 'site', value: { siteName: 42 } });
+
+    // T-353-2: «falta» y «trae otra cosa» son frases distintas, y para distinguirlas hay que
+    // pasarle a la traducción lo que se validó. Con cualquier otro valor diría que falta.
+    expect(result.ok === false && result.fields).toEqual([
+      { path: 'siteName', message: 'Revisa este campo.' },
+    ]);
+  });
+
   it('una clave desconocida en el valor se rechaza, no se guarda en silencio', async () => {
     await crearUsuario('admin');
 
