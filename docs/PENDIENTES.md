@@ -54,6 +54,16 @@ que sea una limitación conocida y no una función por construir.
 
 ---
 
+### En la actualización automática de las copias (spec 22)
+
+| Qué                                                                                       | Por qué se aplazó                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Un arreglo en la landing que choca con la copia no llega, y solo lo dice el commit (#350) | Es ADR-1700: mezclar media página de cada lado rompe más de lo que arregla. Si algún día uno de esos arreglos es de seguridad, hay que llevarlo a mano                          |
+| Nadie vigila la versión de una copia desde fuera (#350)                                   | Cada panel enseña la suya. Una lista de todas exigiría tener aquí qué copias hay, y este repositorio es público                                                                 |
+| La suite de humo sale en verde sin probar nada (#362)                                     | Faltan sus credenciales en el repositorio y no salta al desplegar. Importa aquí porque nada automático comprueba Vercel Blob ni Neon antes de que un cambio llegue a las copias |
+
+---
+
 ### Al montar una web nueva
 
 | Qué                                                  | Por qué se aplazó                                                                  |

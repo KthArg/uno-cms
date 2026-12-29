@@ -1827,3 +1827,24 @@ Los sitios se descubren **en la página**, no se declaran en `cms.config.ts`: un
 **Qué lo revertiría.** Que el cliente remoto pasara a construirse con un empaquetador: entonces la lógica se escribiría una vez.
 
 **Enmienda.** SPEC §6.1 paso 5, spec 05 §3.4 y spec 08 §4.6.
+
+## ADR-1700 — Las copias traen lo nuevo ellas solas, y lo que pasa la CI se despliega sin visto bueno (resuelve #350)
+
+**Contexto.** Cada cliente despliega su copia de este repositorio. Llevarles un arreglo era mezclar a mano en cada una, y la que nadie miraba se quedaba atrás: al medirlo había una veintiún cambios por detrás, con arreglos de seguridad entre ellos.
+
+**Decisión.** El dueño del producto decidió que **lo que pase todas las pruebas se despliegue solo**. Cada copia mira una vez al día, mezcla en una rama, lanza su propia CI y, si sale en verde, `main` avanza a ese mismo commit (spec 22).
+
+1. **Tira la copia, no empuja uno-cms.** Este repositorio es público: empujar exigiría tener aquí la lista de clientes y una credencial que escribe en todos.
+2. **Clave de despliegue, no `GITHUB_TOKEN` ni un token personal.** Lo que empuja `GITHUB_TOKEN` no lanza la CI y no puede tocar workflows. Un token personal vale para todos los repositorios y caduca. La clave vale para uno y no caduca.
+3. **Un choque en la landing, el modelo o los tests lo gana la copia, con el fichero entero.** En el resto —`cms/` sobre todo— se para y avisa. Quedarse ahí con lo de la copia perdería en silencio el arreglo que se venía a traer.
+4. **El panel avisa por el tiempo que lleva algo sin entrar, no por el motivo.** Así cubre también que GitHub no arranque los jobs, que pasó en octubre de 2026 por un problema de pago y no dejó rastro en ningún sitio que se mirara.
+
+**A cambio de qué.**
+
+- **Un fallo que la CI no vea llega a todas las copias en un día.** La CI es ahora lo único que hay entre `main` de uno-cms y las webs de los clientes, y quien pueda escribir en ese `main` puede escribir en ellas.
+- Un arreglo en un fichero de la landing que choque **no llega**. Queda dicho en el commit de la mezcla y en ningún sitio más.
+- Las migraciones solo pueden añadir; quitar algo cuesta dos entregas.
+- Un aviso de seguridad nuevo en una dependencia pone la CI en rojo y para también las actualizaciones, hasta que uno-cms lo arregle.
+- En repositorios privados gasta minutos de Actions: uno al día, y dos CI enteras por cada actualización que entra.
+
+**Qué lo revertiría.** Publicar `cms/` como paquete (SPEC §10.8): entonces actualizar sería subir una versión, y sobraría toda la mezcla.

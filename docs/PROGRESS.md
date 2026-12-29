@@ -2363,3 +2363,33 @@ compila, y eso ya pasaba antes (#359).
 **Lo que enseñó:** la guarda que impide meter iconos en la landing (T-215-4) tenía los nombres de los
 ficheros escritos y daba por bueno el que no existía. En una copia con otras secciones pasaba sin
 mirar ninguna. Ahora recorre los directorios.
+
+---
+
+## Las copias se actualizan solas (spec 22)
+
+Issue #350, ADR-1700.
+
+### Qué funciona
+
+- Una copia mira una vez al día si hay algo nuevo en uno-cms, lo mezcla en una rama, lanza su CI y,
+  si pasa, `main` avanza a ese commit y Vercel lo despliega.
+- Si choca o sale en rojo, `main` no se toca y se abre un issue en la copia.
+- El panel de administración dice si hay algo nuevo y si lleva más de tres días sin entrar.
+
+### Lo verificado y lo que no
+
+- **Verificado:** los pasos del workflow, ejecutados tal cual están escritos, contra repositorios
+  locales que hacían de GitHub: verde, rojo, choque, resuelto a mano, `main` que se mueve durante la
+  prueba y `main` que se mueve justo al empujar. La mezcla, contra clones de las cuatro copias que
+  hay. Lo que pinta el panel, en el navegador y preguntando a GitHub de verdad.
+- **No verificado, y solo se puede ver en una copia de verdad:** que GitHub encadene los tres
+  workflows, que acepte la clave de despliegue para tocar `.github/workflows` y que Vercel despliegue
+  ese commit.
+
+### Lo que enseñó esta pasada
+
+- **Medir contra una copia local dio un dato falso.** Una de las copias parecía catorce cambios por
+  detrás y era uno: el clon de partida llevaba meses sin traer nada.
+- **Que la mezcla sea limpia no quiere decir que pase la CI.** Un test nuevo daba por hecho el modelo
+  de ejemplo (#356, resuelto en la spec 23). No se vio hasta probar con una copia que tiene otro.

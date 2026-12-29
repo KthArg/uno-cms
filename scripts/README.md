@@ -6,6 +6,7 @@ Utilidades que **no** son parte de la aplicación: miden o preparan.
 | `seed-demo.mjs`             | Contenido de ejemplo publicado, para que Lighthouse mida contra algo y siempre contra lo mismo                                                                                                                |
 | `quitar-segundo-factor.mjs` | `pnpm mfa:quitar <correo>`: quita la verificación en dos pasos a una cuenta que perdió el móvil y los códigos, y cierra sus sesiones (spec 20). Exige la base de datos, a propósito: no hay botón en el panel |
 | `medios-huerfanos.mjs`      | Compara el almacén de imágenes con la tabla `media` y **enseña** lo que sobra por cada lado (#206). No borra nada                                                                                             |
+| `traer-lo-nuevo.mjs`        | Trae lo nuevo de uno-cms a una copia, en un commit de mezcla (spec 22). Lo lanza `actualizar.yml`; no empuja nada                                                                                             |
 
 `migrar-al-desplegar.mjs` no está en la tabla porque no es una utilidad: lo ejecuta `pnpm build`.
 

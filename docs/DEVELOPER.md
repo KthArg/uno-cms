@@ -607,6 +607,44 @@ useEffect(() => {
 }, []);
 ```
 
+## Que una copia se actualice sola
+
+Una copia de este repositorio puede traer lo nuevo de uno-cms cada día, probarlo con su propia CI y
+desplegarlo si pasa (spec 22, ADR-1700). Está apagado hasta que se enciende en cada una.
+
+**1. Pon la copia al día a mano, la primera vez**, para que tenga `actualizar.yml`. En la copia, en
+una rama:
+
+```sh
+git fetch https://github.com/KthArg/uno-cms.git main:refs/remotes/producto/main
+git show refs/remotes/producto/main:scripts/traer-lo-nuevo.mjs > ../traer-lo-nuevo.mjs
+node ../traer-lo-nuevo.mjs --de refs/remotes/producto/main
+```
+
+Si dice `choca`, esos ficheros se mezclan a mano. Si dice `sin-historia`, la copia salió del botón de
+Vercel y no comparte commits con uno-cms: hace falta un primer
+`git merge --allow-unrelated-histories`, y después ya funciona.
+
+**2. Enciéndelo.** Con `gh` y permiso de administración en la copia:
+
+```sh
+ssh-keygen -t ed25519 -N '' -C actualizacion-uno-cms -f clave
+gh repo deploy-key add clave.pub --repo DUEÑO/COPIA --title 'Actualización de uno-cms' --allow-write
+gh secret set CLAVE_DE_ACTUALIZACION --repo DUEÑO/COPIA < clave
+gh variable set ACTUALIZACION_AUTOMATICA --repo DUEÑO/COPIA --body si
+rm clave clave.pub
+```
+
+La clave escribe en ese repositorio y en ninguno más. Para apagarlo, borra la variable.
+
+**3. Pruébalo** sin esperar a mañana: `gh workflow run actualizar.yml --repo DUEÑO/COPIA`.
+
+Si `main` de la copia está protegida, la clave tiene que estar entre las excepciones de la regla, o
+GitHub rechazará el paso final.
+
+**Para que no choque**, no toques `cms/` en una copia: el cambio va en uno-cms y vuelve solo. Lo tuyo
+es la landing, `cms.config.ts`, tus semillas y tus tests.
+
 ## Añadir un tipo de campo nuevo
 
 Se toca `cms/core/config.ts` (el constructor y su tipo), `cms/core/schema-gen.ts` (cómo se
