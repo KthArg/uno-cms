@@ -63,9 +63,9 @@
   "dependencies": {
     "@neondatabase/serverless": "1.1.0",
     "@node-rs/argon2": "2.2.1",
-    "@tiptap/extension-link": "3.31.3",
-    "@tiptap/react": "3.31.3",
-    "@tiptap/starter-kit": "3.31.3",
+    "@tiptap/extension-link": "3.35.3",
+    "@tiptap/react": "3.35.3",
+    "@tiptap/starter-kit": "3.35.3",
     "@vercel/blob": "2.8.0",
     "drizzle-orm": "0.45.4",
     "lucide-react": "1.49.0",
